@@ -1,12 +1,7 @@
 --[[
-__   __  _  __
-\ \ / / | |/ /
- \ V /  | ' / 
-  > <   |  <  
- / . \  | . \ 
-/_/ \_\ |_|\_\
-       Github - https://github.com/SyndromeXph/XoneScriptK-Library
-       Author: Yuxingchen
+       Nolsaken | Midnight Violet
+       Based on the XoneScriptK UI library by Yuxingchen
+       https://github.com/SyndromeXph/XoneScriptK-Library
        License: MIT
 ]]
 
@@ -22,6 +17,7 @@ local GuiInset = GuiService:GetGuiInset().Y;
 local IsMobilePlatform = (function()
 	if getgenv and type(getgenv) == "function" then
 		local Ok, Env = pcall(getgenv);
+		if Ok and Env and Env.NolsakenMobile ~= nil then return Env.NolsakenMobile == true end;
 		if Ok and Env and Env.CoincideMobile ~= nil then
 			return Env.CoincideMobile and true or false;
 		end;
@@ -55,44 +51,75 @@ function FakePointer()
 		end;
 	});
 end;
+-- Existing installations keep their configurations and themes in place.
+local function NolsakenRoot()
+    if type(isfolder) == "function" then
+        local ok, legacy = pcall(function()
+            return not isfolder("Nolsaken") and (isfolder("XoneScriptK/Configs") or isfolder("XoneScriptK/Themes"))
+        end)
+        if ok and legacy then return "XoneScriptK" end
+    end
+    return "Nolsaken"
+end
+local StorageRoot = NolsakenRoot()
 local Library = {
+	Name = "Nolsaken";
 	Flags = {};
 	Toggles = {};
 	Options = {};
 	Connections = {};
-	Directory = "XoneScriptK";
+	Directory = StorageRoot;
 	Folders = { "/Fonts", "/Configs", "/Logs" };
 	CurrentlyOpen = nil;
 	AnimationSpeed = 1;
-	LogFile = "XoneScriptK/Logs/Session.log";
+	LogFile = StorageRoot .. "/Logs/Session.log";
 	DefaultLogo = "rbxassetid://136469174415866";
     Version = "0.2c debug";
 };
 Library._GradLerps = {}
-local Palette = {
-	Default = {
-		Top = Color3.fromHex("161616");
-		Bottom = Color3.fromHex("1E1E1E");
-		ContentTop = Color3.fromHex("151515");
-		ContentBottom = Color3.fromHex("171717");
-		FooterTop = Color3.fromHex("151515");
-		FooterBottom = Color3.fromHex("1F1F1F");
-		Outline = Color3.fromHex("000105");
-		InnerOutline = Color3.fromHex("252527");
-		TitleTop = Color3.fromHex("F3F4F8");
-		TitleBottom = Color3.fromHex("808080");
-		TabActive = Color3.fromHex("808080");
-		Accent = Color3.fromHex("808080");
-		TabInactive = Color3.fromHex("BFC4CC");
-	};
-};
+local Palette = { Default = {
+	Top = Color3.fromHex("291C40");
+	Bottom = Color3.fromHex("1A122A");
+	ContentTop = Color3.fromHex("1C142C");
+	ContentBottom = Color3.fromHex("120D1E");
+	FooterTop = Color3.fromHex("1A1329");
+	FooterBottom = Color3.fromHex("221833");
+	Outline = Color3.fromHex("0A0711");
+	InnerOutline = Color3.fromHex("503B6B");
+	TitleTop = Color3.fromHex("E0C8FF");
+	TitleBottom = Color3.fromHex("C39CFF");
+	TabActive = Color3.fromHex("E9D9FF");
+	TabInactive = Color3.fromHex("B8A7D2");
+	Accent = Color3.fromHex("AC80F8");
+	Text = Color3.fromHex("F0EAFC");
+	Secondary = Color3.fromHex("D4C6E9");
+	Hint = Color3.fromHex("A796C1");
+	Disabled = Color3.fromHex("9282AB");
+	ControlTop = Color3.fromHex("2C1F44");
+	ControlBottom = Color3.fromHex("1D152F");
+	Track = Color3.fromHex("130E20");
+	TabTop = Color3.fromHex("241934");
+	TabBottom = Color3.fromHex("1D152D");
+	SelectedTop = Color3.fromHex("392552");
+	SelectedBottom = Color3.fromHex("261A3B");
+	Hover = Color3.fromHex("33234E");
+	Selected = Color3.fromHex("402960");
+	Focus = Color3.fromHex("3A265B");
+	Divider = Color3.fromHex("46345E");
+	Overlay = Color3.fromHex("211731");
+	Raised = Color3.fromHex("261B39");
+	Notification = Color3.fromHex("35234E");
+	Shadow = Color3.fromHex("10071F");
+	PressTint = Color3.fromHex("DACAEF");
+} };
+local Skin = Palette.Default;
 Library.Palette = Palette;
 Library.Accent          = Palette.Default.Accent;
 Library.AccentParts     = {};
 Library.AccentGradients = {};
 Library.AccentCallbacks = {};
 local function LightenAccent(C)
-	return C:Lerp(Color3.fromRGB(255, 255, 255), 0.6);
+	return C:Lerp(Color3.fromRGB(255, 255, 255), 0.36);
 end;
 function Library:RegisterAccent(Inst, Prop)
 	Prop = Prop or "BackgroundColor3";
@@ -105,9 +132,9 @@ end
 print(Library:GetVersion())
 do
 local function check()
-	local path = "XoneScriptK"
-	if not isfolder("XoneScriptK") then
-		if not makefolder("XoneScriptK") then
+	local path = Library.Directory
+	if not isfolder(path) then
+		if not makefolder(path) then
 			getgenv().failreason = 1
 			return false
 		end
@@ -235,7 +262,7 @@ function BuildDrawingLoader(Title, WindowSize, LogoSrc)
     local WindowOutline = Drawing.new("Square")
     WindowOutline.Size = WindowSize
     WindowOutline.Thickness = 0
-    WindowOutline.Color = Color3.fromHex("#000005")
+    WindowOutline.Color = Skin.Outline
     WindowOutline.Visible = false
     WindowOutline.Filled = true
     WindowOutline.Position = Vector2.new(MiddleX, MiddleY)
@@ -244,7 +271,7 @@ function BuildDrawingLoader(Title, WindowSize, LogoSrc)
     WindowOutlineBorder.Size = Vector2.new(WindowOutline.Size.X - 2, WindowOutline.Size.Y - 2)
     WindowOutlineBorder.Position = Vector2.new(WindowOutline.Position.X + 1, WindowOutline.Position.Y + 1)
     WindowOutlineBorder.Thickness = 0
-    WindowOutlineBorder.Color = Color3.fromHex("#7885f5")
+    WindowOutlineBorder.Color = Skin.Accent
     WindowOutlineBorder.Visible = false
     WindowOutlineBorder.Filled = true
     table.insert(Drawings, WindowOutlineBorder)
@@ -253,14 +280,14 @@ function BuildDrawingLoader(Title, WindowSize, LogoSrc)
     WindowFrame.Position = Vector2.new(WindowOutlineBorder.Position.X + 1, WindowOutlineBorder.Position.Y + 1)
     WindowFrame.Thickness = 0
     WindowFrame.Transparency = 1
-    WindowFrame.Color = Color3.fromHex("#191919")
+    WindowFrame.Color = Skin.ContentTop
     WindowFrame.Visible = false
     WindowFrame.Filled = true
     table.insert(Drawings, WindowFrame)
     local WindowTitle = Drawing.new("Text")
     WindowTitle.Font = Drawing.Fonts.Plex
     WindowTitle.Size = 13
-    WindowTitle.Color = Color3.fromHex("#e8e8e8")
+    WindowTitle.Color = Skin.Text
     WindowTitle.Text = Title
     WindowTitle.Position = Vector2.new(WindowFrame.Position.X + (WindowFrame.Size.X / 2), WindowOutlineBorder.Position.Y + 8)
     WindowTitle.Visible = false
@@ -270,14 +297,14 @@ function BuildDrawingLoader(Title, WindowSize, LogoSrc)
     local WindowText = Drawing.new("Text")
     WindowText.Font = Drawing.Fonts.Plex
     WindowText.Size = 13
-    WindowText.Color = Color3.fromHex("#e8e8e8")
+    WindowText.Color = Skin.Text
     WindowText.Visible = false
     WindowText.Center = true
     WindowText.Outline = false
     table.insert(Drawings, WindowText)
     local SliderInline = Drawing.new("Square")
     SliderInline.Size = Vector2.new(205, 15)
-    SliderInline.Color = Color3.fromHex("#323232")
+    SliderInline.Color = Skin.InnerOutline
     SliderInline.Transparency = 0.75
     SliderInline.Thickness = 0
     SliderInline.Visible = false
@@ -285,21 +312,21 @@ function BuildDrawingLoader(Title, WindowSize, LogoSrc)
     table.insert(Drawings, SliderInline)
     local SliderOutline = Drawing.new("Square")
     SliderOutline.Size = Vector2.new(SliderInline.Size.X - 2, SliderInline.Size.Y - 2)
-    SliderOutline.Color = Color3.fromHex("#000005")
+    SliderOutline.Color = Skin.Outline
     SliderOutline.Transparency = 0.5
     SliderOutline.Thickness = 0
     SliderOutline.Visible = false
     SliderOutline.Filled = true
     table.insert(Drawings, SliderOutline)
     local SliderFrame = Drawing.new("Square")
-    SliderFrame.Color = Color3.fromHex("#7885f5")
+    SliderFrame.Color = Skin.Accent
     SliderFrame.Transparency = 0.75
     SliderFrame.Thickness = 0
     SliderFrame.Visible = false
     SliderFrame.Filled = true
     table.insert(Drawings, SliderFrame)
     local SliderTip = Drawing.new("Square")
-    SliderTip.Color = Color3.fromHex("#b9c1ff")
+    SliderTip.Color = Skin.TitleTop
     SliderTip.Transparency = 0.45
     SliderTip.Thickness = 0
     SliderTip.Visible = false
@@ -487,7 +514,7 @@ end;
 if isfile(Library.LogFile) then
 	delfile(Library.LogFile);
 end;
-writefile(Library.LogFile, "[0.000s] XoneScriptK has started at " .. tostring(FakePointer()) .. "\n");
+writefile(Library.LogFile, "[0.000s] Nolsaken has started at " .. tostring(FakePointer()) .. "\n");
 local LogStart = tick();
 function Library:Log(Text)
 	local Stamp = string.format("%.3f", tick() - LogStart);
@@ -728,13 +755,13 @@ function Library:_EnhanceColorPickerPopup(PickerHolder, DragHandle, CloseFn)
 		BackgroundTransparency = 1;
 		BorderSizePixel        = 0;
 		Text                   = "×";
-		TextColor3             = Color3.fromHex("8C8F99");
+		TextColor3             = Skin.TabInactive;
 		TextSize               = 16;
 		ZIndex                 = 80;
 	});
 	Library:Connection(CloseBtn.MouseButton1Click, function() CloseFn() end);
-	Library:Connection(CloseBtn.MouseEnter, function() CloseBtn.TextColor3 = Color3.fromHex("FFFFFF") end);
-	Library:Connection(CloseBtn.MouseLeave, function() CloseBtn.TextColor3 = Color3.fromHex("8C8F99") end);
+	Library:Connection(CloseBtn.MouseEnter, function() CloseBtn.TextColor3 = Skin.Text end);
+	Library:Connection(CloseBtn.MouseLeave, function() CloseBtn.TextColor3 = Skin.TabInactive end);
 	if DragHandle then
 		self:Draggable(PickerHolder, DragHandle);
 		for _, Ch in ipairs(DragHandle:GetChildren()) do
@@ -761,9 +788,9 @@ function Library:Draggable(TargetFrame, DragHandle, IgnoreLock)
 			if not Ok then
 				pcall(function()
 					if Enabled then
-						Sh.Transparency = Sh:GetAttribute("CoincideShadowT") or 0.5;
+						Sh.Transparency = Sh:GetAttribute("NolsakenShadowT") or 0.5;
 					else
-						Sh:SetAttribute("CoincideShadowT", Sh.Transparency);
+						Sh:SetAttribute("NolsakenShadowT", Sh.Transparency);
 						Sh.Transparency = 1;
 					end;
 				end);
@@ -853,7 +880,7 @@ function Library:Draggable(TargetFrame, DragHandle, IgnoreLock)
 end;
 function Library:BindLongPress(Button, Callback, HoldTime)
 	HoldTime = tonumber(HoldTime) or 0.5;
-	pcall(function() Button:SetAttribute("CoincideLP", true) end);
+	pcall(function() Button:SetAttribute("NolsakenLP", true) end);
 	local Token = 0;
 	self:Connection(Button.InputBegan, function(Input)
 		if Input.UserInputType ~= Enum.UserInputType.Touch then return end;
@@ -920,7 +947,7 @@ end;
 local function GetContextMenuRoot()
 	if Library._ContextMenuRoot and Library._ContextMenuRoot.Parent then return Library._ContextMenuRoot end;
 	Library._ContextMenuRoot = Library:CreateInstance("ScreenGui", {
-		Name = "XoneScriptKContextMenus"; Parent = (gethui and gethui()) or CoreGui;
+		Name = "NolsakenContextMenus"; Parent = (gethui and gethui()) or CoreGui;
 		IgnoreGuiInset = true; ResetOnSpawn = false; DisplayOrder = 10000;
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling;
 	});
@@ -936,10 +963,10 @@ function Library:AddContextMenu(Holder, Size, Offset, List, ActiveCallback)
 	local Root = GetContextMenuRoot();
 	local Menu = Library:CreateInstance("CanvasGroup", {
 		Name = "ContextMenu"; Parent = Root; Size = UDim2.fromOffset(180, 0);
-		BackgroundColor3 = Color3.fromHex("151515"); BorderSizePixel = 0;
+		BackgroundColor3 = Skin.FooterTop; BorderSizePixel = 0;
 		Visible = false; GroupTransparency = 1; ClipsDescendants = true; ZIndex = 1000;
 	});
-	Library:CreateInstance("UIStroke", { Parent = Menu; Color = Color3.fromHex("393939"); Thickness = 1; });
+	Library:CreateInstance("UIStroke", { Parent = Menu; Color = Skin.InnerOutline; Thickness = 1; });
 	local Padding = Library:CreateInstance("UIPadding", {
 		Parent = Menu; PaddingBottom = UDim.new(0, 6); PaddingLeft = UDim.new(0, 6);
 		PaddingRight = UDim.new(0, 6); PaddingTop = UDim.new(0, 6);
@@ -1038,13 +1065,13 @@ function Library:AddContextMenu(Holder, Size, Offset, List, ActiveCallback)
 			Text = tostring(A); Fn = B;
 		end;
 		local Button = Library:CreateInstance("TextButton", {
-			Parent = Menu; Size = UDim2.new(1, 0, 0, 26); BackgroundColor3 = Color3.fromHex("1C1C1C");
-			BorderSizePixel = 0; Text = tostring(Text); TextColor3 = Disabled and Color3.fromHex("707070") or Color3.fromHex("FFFFFF");
+			Parent = Menu; Size = UDim2.new(1, 0, 0, 26); BackgroundColor3 = Skin.Raised;
+			BorderSizePixel = 0; Text = tostring(Text); TextColor3 = Disabled and Skin.Disabled or Skin.Text;
 			TextSize = 12; TextXAlignment = Enum.TextXAlignment.Left; Font = Enum.Font.Code; AutoButtonColor = false;
 		});
 		Library:CreateInstance("UIPadding", { Parent = Button; PaddingLeft = UDim.new(0, 8); PaddingRight = UDim.new(0, 8); });
-		Track(Button.MouseEnter, function() if not Disabled then Button.BackgroundColor3 = Color3.fromHex("252527") end end);
-		Track(Button.MouseLeave, function() Button.BackgroundColor3 = Color3.fromHex("1C1C1C") end);
+		Track(Button.MouseEnter, function() if not Disabled then Button.BackgroundColor3 = Skin.Hover end end);
+		Track(Button.MouseLeave, function() Button.BackgroundColor3 = Skin.Raised end);
 		Track(Button.MouseButton1Click, function()
 			if Disabled then return end;
 			if typeof(Fn) == "function" then task.spawn(Fn) end;
@@ -1056,7 +1083,7 @@ function Library:AddContextMenu(Holder, Size, Offset, List, ActiveCallback)
 	function Table:AddLabel(Text)
 		local Label = Library:CreateInstance("TextLabel", {
 			Parent = Menu; Size = UDim2.new(1, 0, 0, 20); BackgroundTransparency = 1;
-			Text = tostring(Text); TextColor3 = Color3.fromHex("8C8F99"); TextSize = 12;
+			Text = tostring(Text); TextColor3 = Skin.TabInactive; TextSize = 12;
 			TextXAlignment = Enum.TextXAlignment.Left; Font = Enum.Font.Code;
 		});
 		if self.Active then Menu.Size = ResolveSize(); UpdatePosition() end;
@@ -1066,7 +1093,7 @@ function Library:AddContextMenu(Holder, Size, Offset, List, ActiveCallback)
 		local Divider = Library:CreateInstance("Frame", { Parent = Menu; Size = UDim2.new(1, 0, 0, 5); BackgroundTransparency = 1; });
 		Library:CreateInstance("Frame", {
 			Parent = Divider; AnchorPoint = Vector2.new(0, 0.5); Position = UDim2.fromScale(0, 0.5);
-			Size = UDim2.new(1, 0, 0, 1); BackgroundColor3 = Color3.fromHex("393939"); BorderSizePixel = 0;
+			Size = UDim2.new(1, 0, 0, 1); BackgroundColor3 = Skin.InnerOutline; BorderSizePixel = 0;
 		});
 		if self.Active then Menu.Size = ResolveSize(); UpdatePosition() end;
 		return Divider;
@@ -1212,10 +1239,10 @@ function Library:_AutoBindSatellite(Obj, Opts, DefaultTab)
 end;
 function Library:_AttachScrollbar(Scroll)
 	if not (Scroll and Scroll:IsA("ScrollingFrame")) then return end;
-	if Scroll:GetAttribute("CoincideScroll") then return end;
+	if Scroll:GetAttribute("NolsakenScroll") then return end;
 	local Holder = Scroll.Parent;
 	if not (Holder and Holder:IsA("GuiObject")) then return end;
-	Scroll:SetAttribute("CoincideScroll", true);
+	Scroll:SetAttribute("NolsakenScroll", true);
 	Scroll.ScrollBarThickness = 0;
 	local BarW = IsMobilePlatform and 5 or 4;
 	local Ax, Ay = Scroll.AnchorPoint.X, Scroll.AnchorPoint.Y;
@@ -1354,7 +1381,7 @@ function Library:Resizable(TargetFrame, Minimum, Maximum)
 	Library:RegisterAccent(GripDot, "BackgroundColor3");
 	local GripRing = self:CreateInstance("UIStroke", {
 		Parent          = GripDot;
-		Color           = Color3.fromHex("000000");
+		Color           = Skin.Outline;
 		Thickness       = 1;
 		Transparency    = 0.55;
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border;
@@ -1385,9 +1412,9 @@ function Library:Resizable(TargetFrame, Minimum, Maximum)
 			if not Ok then
 				pcall(function()
 					if Enabled then
-						Sh.Transparency = Sh:GetAttribute("CoincideShadowT") or 0.5;
+						Sh.Transparency = Sh:GetAttribute("NolsakenShadowT") or 0.5;
 					else
-						Sh:SetAttribute("CoincideShadowT", Sh.Transparency);
+						Sh:SetAttribute("NolsakenShadowT", Sh.Transparency);
 						Sh.Transparency = 1;
 					end;
 				end);
@@ -1486,7 +1513,7 @@ function Library:Tooltip(Inst, Text)
 			Parent            = Gui;
 			Size              = UDim2.new(0, 0, 0, 0);
 			AutomaticSize     = Enum.AutomaticSize.XY;
-			BackgroundColor3  = Color3.fromHex("000000");
+			BackgroundColor3  = Skin.Outline;
 			BorderSizePixel   = 0;
 			Visible           = false;
 			GroupTransparency = 1;
@@ -1500,7 +1527,7 @@ function Library:Tooltip(Inst, Text)
 			Parent           = Frame;
 			Size             = UDim2.new(0, 0, 0, 0);
 			AutomaticSize    = Enum.AutomaticSize.XY;
-			BackgroundColor3 = Color3.fromHex("393939");
+			BackgroundColor3 = Skin.InnerOutline;
 			BorderSizePixel  = 0;
 		});
 		self:CreateInstance("UIPadding", {
@@ -1511,7 +1538,7 @@ function Library:Tooltip(Inst, Text)
 			Parent           = Gray;
 			Size             = UDim2.new(0, 0, 0, 0);
 			AutomaticSize    = Enum.AutomaticSize.XY;
-			BackgroundColor3 = Color3.fromHex("131313");
+			BackgroundColor3 = Skin.Track;
 			BorderSizePixel  = 0;
 		});
 		self:CreateInstance("UIPadding", {
@@ -1525,7 +1552,7 @@ function Library:Tooltip(Inst, Text)
 			AutomaticSize          = Enum.AutomaticSize.XY;
 			BackgroundTransparency = 1;
 			Text                   = "";
-			TextColor3             = Color3.fromHex("FFFFFF");
+			TextColor3             = Skin.Text;
 			TextSize               = 12;
 			TextXAlignment         = Enum.TextXAlignment.Left;
 			TextYAlignment         = Enum.TextYAlignment.Center;
@@ -1602,13 +1629,13 @@ function Library:Tooltip(Inst, Text)
 		local HoldStart = nil;
 		self:Connection(Inst.InputBegan, function(Input)
 			if Input.UserInputType ~= Enum.UserInputType.Touch then return end;
-			if Inst:GetAttribute("CoincideLP") then return end;
+			if Inst:GetAttribute("NolsakenLP") then return end;
 			HoldToken += 1;
 			local Mine = HoldToken;
 			HoldStart = Vector2.new(Input.Position.X, Input.Position.Y);
 			task.delay(0.65, function()
 				if Mine ~= HoldToken or not HoldStart then return end;
-				if Inst:GetAttribute("CoincideLP") then return end;
+				if Inst:GetAttribute("NolsakenLP") then return end;
 				self._TooltipActive     = Inst;
 				self._TooltipTouch      = true;
 				self._TooltipToken      = (self._TooltipToken or 0) + 1;
@@ -1659,12 +1686,12 @@ local function BuildSection(Host, SecOpts)
 			AnchorPoint      = Anchor;
 			Position         = Pos;
 			Size             = Sz;
-			BackgroundColor3 = Color3.fromHex(Color);
+			BackgroundColor3 = Color;
 			BorderSizePixel  = 0;
 			ZIndex           = 5;
 		});
 	end;
-	Edge(Vector2.new(0, 0), UDim2.new(0, 0, 0, 0),  UDim2.new(1, 0, 0, 1),  "000000");
+	Edge(Vector2.new(0, 0), UDim2.new(0, 0, 0, 0),  UDim2.new(1, 0, 0, 1),  Skin.Outline);
 	local TopLine = Library:CreateInstance("Frame", {
 		Name             = "TopLine";
 		Parent           = Sec;
@@ -1680,23 +1707,23 @@ local function BuildSection(Host, SecOpts)
 		Rotation = 0;
 	});
 	Library:RegisterAccentGradient(SecTopGradient);
-	Edge(Vector2.new(0, 1), UDim2.new(0, 0, 1, 0),  UDim2.new(1, 0, 0, 1),  "000000");
-	Edge(Vector2.new(0, 1), UDim2.new(0, 1, 1, -1), UDim2.new(1, -2, 0, 1), "393939");
-	Edge(Vector2.new(0, 0), UDim2.new(0, 0, 0, 0),  UDim2.new(0, 1, 1, 0),  "000000");
-	Edge(Vector2.new(0, 0), UDim2.new(0, 1, 0, 2),  UDim2.new(0, 1, 1, -3), "393939");
-	Edge(Vector2.new(1, 0), UDim2.new(1, 0, 0, 0),  UDim2.new(0, 1, 1, 0),  "000000");
-	Edge(Vector2.new(1, 0), UDim2.new(1, -1, 0, 2), UDim2.new(0, 1, 1, -3), "393939");
+	Edge(Vector2.new(0, 1), UDim2.new(0, 0, 1, 0),  UDim2.new(1, 0, 0, 1),  Skin.Outline);
+	Edge(Vector2.new(0, 1), UDim2.new(0, 1, 1, -1), UDim2.new(1, -2, 0, 1), Skin.InnerOutline);
+	Edge(Vector2.new(0, 0), UDim2.new(0, 0, 0, 0),  UDim2.new(0, 1, 1, 0),  Skin.Outline);
+	Edge(Vector2.new(0, 0), UDim2.new(0, 1, 0, 2),  UDim2.new(0, 1, 1, -3), Skin.InnerOutline);
+	Edge(Vector2.new(1, 0), UDim2.new(1, 0, 0, 0),  UDim2.new(0, 1, 1, 0),  Skin.Outline);
+	Edge(Vector2.new(1, 0), UDim2.new(1, -1, 0, 2), UDim2.new(0, 1, 1, -3), Skin.InnerOutline);
 	local TitleCover = Library:CreateInstance("Frame", {
 		Name             = "TitleCover";
 		Parent           = Sec;
 		Position         = UDim2.new(0, 7, 0, 0);
 		Size             = UDim2.new(0, 0, 0, 2);
-		BackgroundColor3 = Color3.fromHex("161616");
+		BackgroundColor3 = Skin.ContentTop;
 		BorderSizePixel  = 0;
 		ZIndex           = 6;
 	});
-	local GradTop    = Color3.fromHex("161616");
-	local GradBottom = Color3.fromHex("101010");
+	local GradTop    = Skin.ContentTop;
+	local GradBottom = Skin.ContentBottom;
 	local function UpdateCoverColor()
 		local Ch = Host.Page.Parent.AbsoluteSize.Y;
 		if Ch <= 0 then return end;
@@ -1718,7 +1745,7 @@ local function BuildSection(Host, SecOpts)
 		Size                   = UDim2.new(0, 0, 0, 14);
 		BackgroundTransparency = 1;
 		Text                   = SecName;
-		TextColor3             = Color3.fromHex("FFFFFF");
+		TextColor3             = Skin.Text;
 		TextSize               = 12;
 		TextXAlignment         = Enum.TextXAlignment.Left;
 		TextYAlignment         = Enum.TextYAlignment.Center;
@@ -1760,7 +1787,7 @@ local function BuildSection(Host, SecOpts)
 		BackgroundTransparency = 1;
 		BorderSizePixel        = 0;
 		Text                   = "-";
-		TextColor3             = Color3.fromHex("8C8F99");
+		TextColor3             = Skin.TabInactive;
 		TextSize               = 14;
 		ZIndex                 = 7;
 	});
@@ -1798,8 +1825,8 @@ local function BuildSection(Host, SecOpts)
 	function SecRef:IsCollapsed() return Collapsed end;
 	SecRef.CollapseButton = CollapseBtn;
 	Library:Connection(CollapseBtn.MouseButton1Click, function() SecRef:ToggleCollapsed() end);
-	Library:Connection(CollapseBtn.MouseEnter, function() CollapseBtn.TextColor3 = Color3.fromHex("FFFFFF") end);
-	Library:Connection(CollapseBtn.MouseLeave, function() CollapseBtn.TextColor3 = Color3.fromHex("8C8F99") end);
+	Library:Connection(CollapseBtn.MouseEnter, function() CollapseBtn.TextColor3 = Skin.Text end);
+	Library:Connection(CollapseBtn.MouseLeave, function() CollapseBtn.TextColor3 = Skin.TabInactive end);
 	function SecRef:Tabbox(Opts)
 		Opts = typeof(Opts) == "table" and Opts or {};
 		local Box = Library:CreateInstance("Frame", {
@@ -1837,8 +1864,8 @@ local function BuildSection(Host, SecOpts)
 		local function Activate(TabObj)
 			for _, T in ipairs(BoxRef._Tabs) do
 				local On = (T == TabObj);
-				T._Btn.TextColor3       = On and Color3.fromHex("FFFFFF") or Color3.fromHex("8C8F99");
-				T._Btn.BackgroundColor3 = On and Color3.fromHex("232323") or Color3.fromHex("181818");
+				T._Btn.TextColor3       = On and Skin.TabActive or Skin.TabInactive;
+				T._Btn.BackgroundColor3 = On and Skin.SelectedTop or Skin.TabBottom;
 				Library:Tween(T._Line, TabSwitchInfo, { BackgroundTransparency = On and 0 or 1 }):Play();
 				if On then
 					T.Body.Visible = true;
@@ -1860,17 +1887,17 @@ local function BuildSection(Host, SecOpts)
 				Name                   = "Tab_" .. Name;
 				Parent                 = Strip;
 				Size                   = UDim2.new(1, 0, 1, 0);
-				BackgroundColor3       = Color3.fromHex("181818");
+				BackgroundColor3       = Skin.TabBottom;
 				BorderSizePixel        = 0;
 				AutoButtonColor        = false;
 				Text                   = Name;
-				TextColor3             = Color3.fromHex("8C8F99");
+				TextColor3             = Skin.TabInactive;
 				TextSize               = 12;
 			});
 			if ProggyCleanFont then Btn.FontFace = ProggyCleanFont end;
 			Library:CreateInstance("UIStroke", {
 				Parent  = Btn;
-				Color   = Color3.fromHex("000000");
+				Color   = Skin.Outline;
 				Thickness = 1;
 				ApplyStrokeMode = Enum.ApplyStrokeMode.Border;
 			});
@@ -1934,14 +1961,14 @@ local function BuildSection(Host, SecOpts)
 		Library:Log("Added Toggle Opts: "..Name,Default)
 		local Risk = Opts.Risk and string.lower(tostring(Opts.Risk))
 			or (Opts.Risky and "risky") or (Opts.Warning and "warning") or nil;
-		local OnColor  = Color3.fromHex("FFFFFF");
-		local OffColor = Color3.fromHex("8C8F99");
+		local OnColor  = Skin.Text;
+		local OffColor = Skin.TabInactive;
 		if Risk == "risky" or Risk == "danger" or Risk == "red" then
 			OnColor  = Color3.fromHex("FF8585");
-			OffColor = OnColor:Lerp(Color3.fromHex("4A4A4A"), 0.45);
+			OffColor = OnColor:Lerp(Skin.Divider, 0.45);
 		elseif Risk == "warning" or Risk == "warn" or Risk == "yellow" then
 			OnColor  = Color3.fromHex("FFD27B");
-			OffColor = OnColor:Lerp(Color3.fromHex("4A4A4A"), 0.45);
+			OffColor = OnColor:Lerp(Skin.Divider, 0.45);
 		end;
 		local Row = Library:CreateInstance("TextButton", {
 			Name                   = "Toggle_" .. Name;
@@ -1958,7 +1985,7 @@ local function BuildSection(Host, SecOpts)
 			AnchorPoint      = Vector2.new(0, 0.5);
 			Position         = UDim2.new(0, 0, 0.5, 0);
 			Size             = UDim2.fromOffset(14, 14);
-			BackgroundColor3 = Color3.fromHex("000000");
+			BackgroundColor3 = Skin.Outline;
 			BorderSizePixel  = 0;
 		});
 		local BoxGray = Library:CreateInstance("Frame", {
@@ -1966,7 +1993,7 @@ local function BuildSection(Host, SecOpts)
 			Parent           = Box;
 			Position         = UDim2.new(0, 1, 0, 1);
 			Size             = UDim2.new(1, -2, 1, -2);
-			BackgroundColor3 = Color3.fromHex("393939");
+			BackgroundColor3 = Skin.InnerOutline;
 			BorderSizePixel  = 0;
 		});
 		local BoxInside = Library:CreateInstance("Frame", {
@@ -1974,7 +2001,7 @@ local function BuildSection(Host, SecOpts)
 			Parent           = BoxGray;
 			Position         = UDim2.new(0, 1, 0, 1);
 			Size             = UDim2.new(1, -2, 1, -2);
-			BackgroundColor3 = Color3.fromHex("131313");
+			BackgroundColor3 = Skin.Track;
 			BorderSizePixel  = 0;
 		});
 		local Fill = Library:CreateInstance("Frame", {
@@ -1983,7 +2010,7 @@ local function BuildSection(Host, SecOpts)
 			AnchorPoint            = Vector2.new(0.5, 0.5);
 			Position               = UDim2.new(0.5, 0, 0.5, 0);
 			Size                   = UDim2.new(0, 0, 0, 0);
-			BackgroundColor3       = Color3.fromHex("3972EC");
+			BackgroundColor3       = Skin.Accent;
 			BackgroundTransparency = 1;
 			BorderSizePixel        = 0;
 		});
@@ -1997,7 +2024,7 @@ local function BuildSection(Host, SecOpts)
 			BackgroundTransparency = 1;
 			BorderSizePixel        = 0;
 			Text                   = Name;
-			TextColor3             = Color3.fromHex("FFFFFF");
+			TextColor3             = Skin.Text;
 			TextSize               = 12;
 			TextXAlignment         = Enum.TextXAlignment.Left;
 			TextYAlignment         = Enum.TextYAlignment.Center;
@@ -2087,7 +2114,7 @@ local function BuildSection(Host, SecOpts)
 				AnchorPoint      = Vector2.new(1, 0.5);
 				Position         = UDim2.new(1, -Off, 0.5, 0);
 				Size             = UDim2.fromOffset(KBoxW, 16);
-				BackgroundColor3 = Color3.fromHex("000000");
+				BackgroundColor3 = Skin.Outline;
 				BorderSizePixel  = 0;
 				AutoButtonColor  = false;
 				Text             = "";
@@ -2097,7 +2124,7 @@ local function BuildSection(Host, SecOpts)
 				Parent           = KBtn;
 				Position         = UDim2.new(0, 1, 0, 1);
 				Size             = UDim2.new(1, -2, 1, -2);
-				BackgroundColor3 = Color3.fromHex("393939");
+				BackgroundColor3 = Skin.InnerOutline;
 				BorderSizePixel  = 0;
 			});
 			local KInside = Library:CreateInstance("Frame", {
@@ -2112,8 +2139,8 @@ local function BuildSection(Host, SecOpts)
 				Parent   = KInside;
 				Rotation = 90;
 				Color    = NewColorSequence({
-					NewColorSequenceKeypoint(0, Color3.fromHex("1B1B1B"));
-					NewColorSequenceKeypoint(1, Color3.fromHex("121212"));
+					NewColorSequenceKeypoint(0, Skin.ControlTop);
+					NewColorSequenceKeypoint(1, Skin.ControlBottom);
 				});
 			});
 			local KLbl = Library:CreateInstance("TextLabel", {
@@ -2122,7 +2149,7 @@ local function BuildSection(Host, SecOpts)
 				Size                   = UDim2.new(1, 0, 1, 0);
 				BackgroundTransparency = 1;
 				Text                   = KeyText(Key);
-				TextColor3             = Color3.fromHex("FFFFFF");
+				TextColor3             = Skin.Text;
 				TextSize               = 12;
 				TextXAlignment         = Enum.TextXAlignment.Center;
 				TextYAlignment         = Enum.TextYAlignment.Center;
@@ -2136,7 +2163,7 @@ local function BuildSection(Host, SecOpts)
 					KLbl.TextColor3 = Library.Accent;
 				else
 					KLbl.Text       = KeyText(Key);
-					KLbl.TextColor3 = Color3.fromHex("FFFFFF");
+					KLbl.TextColor3 = Skin.Text;
 				end;
 			end;
 			local function CancelListen()
@@ -2307,14 +2334,14 @@ local function BuildSection(Host, SecOpts)
 				Size             = UDim2.fromOffset(SwW, SwH);
 				AutoButtonColor  = false;
 				Text             = "";
-				BackgroundColor3 = Color3.fromHex("000105");
+				BackgroundColor3 = Skin.Outline;
 				BorderSizePixel  = 0;
 			});
 			local SwInline = Library:CreateInstance("Frame", {
 				Parent           = Swatch;
 				Position         = UDim2.new(0, 1, 0, 1);
 				Size             = UDim2.new(1, -2, 1, -2);
-				BackgroundColor3 = Color3.fromHex("252527");
+				BackgroundColor3 = Skin.Hover;
 				BorderSizePixel  = 0;
 			});
 			local SwHandle = Library:CreateInstance("Frame", {
@@ -2356,7 +2383,7 @@ local function BuildSection(Host, SecOpts)
 				Name              = "TogglePicker";
 				Parent            = Host.Gui;
 				Size              = UDim2.new(0, 218, 0, 248);
-				BackgroundColor3  = Color3.fromHex("131313");
+				BackgroundColor3  = Skin.Track;
 				BorderSizePixel   = 0;
 				Visible           = false;
 				GroupTransparency = 1;
@@ -2364,7 +2391,7 @@ local function BuildSection(Host, SecOpts)
 			});
 			local PickerOuterStroke = Library:CreateInstance("UIStroke", {
 				Parent          = PickerHolder;
-				Color           = Color3.fromHex("000000");
+				Color           = Skin.Outline;
 				Thickness       = 1;
 				Transparency    = 1;
 				ApplyStrokeMode = Enum.ApplyStrokeMode.Border;
@@ -2378,7 +2405,7 @@ local function BuildSection(Host, SecOpts)
 			});
 			local PickerInnerStroke = Library:CreateInstance("UIStroke", {
 				Parent          = PickerInner;
-				Color           = Color3.fromHex("393939");
+				Color           = Skin.InnerOutline;
 				Thickness       = 1;
 				Transparency    = 1;
 				ApplyStrokeMode = Enum.ApplyStrokeMode.Border;
@@ -2411,16 +2438,16 @@ local function BuildSection(Host, SecOpts)
 				BorderSizePixel        = 0;
 			});
 			local CpInactiveSeq = NewColorSequence({
-				NewColorSequenceKeypoint(0, Color3.fromHex("1F1F1F"));
-				NewColorSequenceKeypoint(1, Color3.fromHex("181818"));
+				NewColorSequenceKeypoint(0, Skin.TabTop);
+				NewColorSequenceKeypoint(1, Skin.TabBottom);
 			});
 			local CpActiveSeq = NewColorSequence({
-				NewColorSequenceKeypoint(0, Color3.fromHex("161616"));
-				NewColorSequenceKeypoint(1, Color3.fromHex("151515"));
+				NewColorSequenceKeypoint(0, Skin.ContentTop);
+				NewColorSequenceKeypoint(1, Skin.FooterTop);
 			});
 			local CpAnimInfo = TweenInfo.new(0.3, Enum.EasingStyle.Quint, Enum.EasingDirection.Out);
-			local CpInactiveA, CpInactiveB = Color3.fromHex("1F1F1F"), Color3.fromHex("181818");
-			local CpActiveA,   CpActiveB   = Color3.fromHex("161616"), Color3.fromHex("151515");
+			local CpInactiveA, CpInactiveB = Skin.TabTop, Skin.TabBottom;
+			local CpActiveA,   CpActiveB   = Skin.SelectedTop, Skin.SelectedBottom;
 			local CpOutlineNames = { "TopBlack", "TopGray", "BottomBlack", "BottomGray", "LeftBlack", "LeftGray", "RightBlack", "RightGray" };
 			local ColorPage, AnimationsPanel;
 			local CpTabToken = 0;
@@ -2453,20 +2480,20 @@ local function BuildSection(Host, SecOpts)
 						AnchorPoint            = Anchor;
 						Position               = Pos;
 						Size                   = Sz;
-						BackgroundColor3       = Color3.fromHex(Color);
+						BackgroundColor3       = Color;
 						BorderSizePixel        = 0;
 						BackgroundTransparency = 1;
 						ZIndex                 = ZIdx;
 					});
 				end;
-				local TopBlack    = MakePiece(Vector2.new(0, 0), UDim2.new(0, 0, 0, 0),  UDim2.new(1, 0, 0, 1),  "000000", 4);
-				local TopGray     = MakePiece(Vector2.new(0, 0), UDim2.new(0, 1, 0, 1),  UDim2.new(1, -2, 0, 1), "393939", 4);
-				local BottomBlack = MakePiece(Vector2.new(0, 1), UDim2.new(0, 0, 1, 0),  UDim2.new(1, 0, 0, 1),  "000000", 4);
-				local BottomGray  = MakePiece(Vector2.new(0, 1), UDim2.new(0, 1, 1, -1), UDim2.new(1, -2, 0, 1), "393939", 4);
-				local LeftBlack   = MakePiece(Vector2.new(0, 0), UDim2.new(0, 0, 0, 0),  UDim2.new(0, 1, 1, 0),  "000000", 3);
-				local LeftGray    = MakePiece(Vector2.new(0, 0), UDim2.new(0, 1, 0, 1),  UDim2.new(0, 1, 1, -2), "393939", 3);
-				local RightBlack  = MakePiece(Vector2.new(1, 0), UDim2.new(1, 0, 0, 0),  UDim2.new(0, 1, 1, 0),  "000000", 3);
-				local RightGray   = MakePiece(Vector2.new(1, 0), UDim2.new(1, -1, 0, 1), UDim2.new(0, 1, 1, -2), "393939", 3);
+				local TopBlack    = MakePiece(Vector2.new(0, 0), UDim2.new(0, 0, 0, 0),  UDim2.new(1, 0, 0, 1),  Skin.Outline, 4);
+				local TopGray     = MakePiece(Vector2.new(0, 0), UDim2.new(0, 1, 0, 1),  UDim2.new(1, -2, 0, 1), Skin.InnerOutline, 4);
+				local BottomBlack = MakePiece(Vector2.new(0, 1), UDim2.new(0, 0, 1, 0),  UDim2.new(1, 0, 0, 1),  Skin.Outline, 4);
+				local BottomGray  = MakePiece(Vector2.new(0, 1), UDim2.new(0, 1, 1, -1), UDim2.new(1, -2, 0, 1), Skin.InnerOutline, 4);
+				local LeftBlack   = MakePiece(Vector2.new(0, 0), UDim2.new(0, 0, 0, 0),  UDim2.new(0, 1, 1, 0),  Skin.Outline, 3);
+				local LeftGray    = MakePiece(Vector2.new(0, 0), UDim2.new(0, 1, 0, 1),  UDim2.new(0, 1, 1, -2), Skin.InnerOutline, 3);
+				local RightBlack  = MakePiece(Vector2.new(1, 0), UDim2.new(1, 0, 0, 0),  UDim2.new(0, 1, 1, 0),  Skin.Outline, 3);
+				local RightGray   = MakePiece(Vector2.new(1, 0), UDim2.new(1, -1, 0, 1), UDim2.new(0, 1, 1, -2), Skin.InnerOutline, 3);
 				local TopGradient = Library:CreateInstance("Frame", {
 					Parent                 = Bg;
 					AnchorPoint            = Vector2.new(0, 0);
@@ -2487,7 +2514,7 @@ local function BuildSection(Host, SecOpts)
 					BorderSizePixel        = 0;
 					Text                   = Name;
 					TextSize               = 12;
-					TextColor3             = Color3.fromHex("FFFFFF");
+					TextColor3             = Skin.Text;
 					TextXAlignment         = Enum.TextXAlignment.Center;
 					TextYAlignment         = Enum.TextYAlignment.Center;
 					ZIndex                 = 6;
@@ -2580,7 +2607,7 @@ local function BuildSection(Host, SecOpts)
 			});
 			Library:CreateInstance("UIStroke", {
 				Parent          = SatValArea;
-				Color           = Color3.fromHex("000105");
+				Color           = Skin.Outline;
 				Thickness       = 1;
 				ApplyStrokeMode = Enum.ApplyStrokeMode.Border;
 			});
@@ -2638,7 +2665,7 @@ local function BuildSection(Host, SecOpts)
 			});
 			Library:CreateInstance("UIStroke", {
 				Parent          = HueArea;
-				Color           = Color3.fromHex("000105");
+				Color           = Skin.Outline;
 				Thickness       = 1;
 				ApplyStrokeMode = Enum.ApplyStrokeMode.Border;
 			});
@@ -2674,7 +2701,7 @@ local function BuildSection(Host, SecOpts)
 			});
 			Library:CreateInstance("UIStroke", {
 				Parent          = AlphaArea;
-				Color           = Color3.fromHex("000105");
+				Color           = Skin.Outline;
 				Thickness       = 1;
 				ApplyStrokeMode = Enum.ApplyStrokeMode.Border;
 			});
@@ -2708,14 +2735,14 @@ local function BuildSection(Host, SecOpts)
 					AnchorPoint      = Vector2.new(0, 1);
 					Position         = UDim2.new(0, 0, 1, -YOffFromBottom);
 					Size             = UDim2.new(1, 0, 0, 18);
-					BackgroundColor3 = Color3.fromHex("000000");
+					BackgroundColor3 = Skin.Outline;
 					BorderSizePixel  = 0;
 				});
 				local Gray = Library:CreateInstance("Frame", {
 					Parent           = Box;
 					Position         = UDim2.new(0, 1, 0, 1);
 					Size             = UDim2.new(1, -2, 1, -2);
-					BackgroundColor3 = Color3.fromHex("393939");
+					BackgroundColor3 = Skin.InnerOutline;
 					BorderSizePixel  = 0;
 				});
 				local Inside = Library:CreateInstance("Frame", {
@@ -2729,8 +2756,8 @@ local function BuildSection(Host, SecOpts)
 					Parent   = Inside;
 					Rotation = 90;
 					Color    = NewColorSequence({
-						NewColorSequenceKeypoint(0, Color3.fromHex("1B1B1B"));
-						NewColorSequenceKeypoint(1, Color3.fromHex("121212"));
+						NewColorSequenceKeypoint(0, Skin.ControlTop);
+						NewColorSequenceKeypoint(1, Skin.ControlBottom);
 					});
 				});
 				local Input = Library:CreateInstance("TextBox", {
@@ -2741,8 +2768,8 @@ local function BuildSection(Host, SecOpts)
 					BorderSizePixel        = 0;
 					ClearTextOnFocus       = false;
 					Text                   = "";
-					PlaceholderColor3      = Color3.fromHex("5E626B");
-					TextColor3             = Color3.fromHex("FFFFFF");
+					PlaceholderColor3      = Skin.Hint;
+					TextColor3             = Skin.Text;
 					TextSize               = 12;
 					TextXAlignment         = Enum.TextXAlignment.Center;
 					TextYAlignment         = Enum.TextYAlignment.Center;
@@ -2760,7 +2787,7 @@ local function BuildSection(Host, SecOpts)
 				Parent            = MainBg;
 				Position          = UDim2.new(0, 0, 0, 28);
 				Size              = UDim2.new(1, 0, 1, -28);
-				BackgroundColor3  = Color3.fromHex("131313");
+				BackgroundColor3  = Skin.Track;
 				BorderSizePixel   = 0;
 				Visible           = false;
 				GroupTransparency = 1;
@@ -2776,7 +2803,7 @@ local function BuildSection(Host, SecOpts)
 					Size                   = UDim2.new(1, 0, 0, 12);
 					BackgroundTransparency = 1;
 					Text                   = Text;
-					TextColor3             = Color3.fromHex("FFFFFF");
+					TextColor3             = Skin.Text;
 					TextSize               = 12;
 					TextXAlignment         = Enum.TextXAlignment.Left;
 				});
@@ -2787,14 +2814,14 @@ local function BuildSection(Host, SecOpts)
 				Parent           = AnimationsPanel;
 				Position         = UDim2.new(0, 0, 0, 14);
 				Size             = UDim2.new(1, 0, 0, 21);
-				BackgroundColor3 = Color3.fromHex("000000");
+				BackgroundColor3 = Skin.Outline;
 				BorderSizePixel  = 0;
 				AutoButtonColor  = false;
 				Text             = "";
 			});
 			local ModeBoxGray = Library:CreateInstance("Frame", {
 				Parent = ModeBox; Position = UDim2.new(0, 1, 0, 1);
-				Size = UDim2.new(1, -2, 1, -2); BackgroundColor3 = Color3.fromHex("393939"); BorderSizePixel = 0;
+				Size = UDim2.new(1, -2, 1, -2); BackgroundColor3 = Skin.InnerOutline; BorderSizePixel = 0;
 			});
 			local ModeInside = Library:CreateInstance("Frame", {
 				Parent = ModeBoxGray; Position = UDim2.new(0, 1, 0, 1);
@@ -2803,13 +2830,13 @@ local function BuildSection(Host, SecOpts)
 			Library:CreateInstance("UIGradient", {
 				Parent = ModeInside; Rotation = 90;
 				Color = NewColorSequence({
-					NewColorSequenceKeypoint(0, Color3.fromHex("1B1B1B"));
-					NewColorSequenceKeypoint(1, Color3.fromHex("121212"));
+					NewColorSequenceKeypoint(0, Skin.ControlTop);
+					NewColorSequenceKeypoint(1, Skin.ControlBottom);
 				});
 			});
 			local ModeVal = Library:CreateInstance("TextLabel", {
 				Parent = ModeInside; Position = UDim2.new(0, 4, 0, 0); Size = UDim2.new(1, -14, 1, 0);
-				BackgroundTransparency = 1; Text = Mode; TextColor3 = Color3.fromHex("FFFFFF"); TextSize = 12;
+				BackgroundTransparency = 1; Text = Mode; TextColor3 = Skin.Text; TextSize = 12;
 				TextXAlignment = Enum.TextXAlignment.Left; TextYAlignment = Enum.TextYAlignment.Center;
 			}); FontIt(ModeVal);
 			local ModeArrow = Library:CreateInstance("Frame", {
@@ -2832,7 +2859,7 @@ local function BuildSection(Host, SecOpts)
 				Parent            = AnimationsPanel;
 				Position          = UDim2.new(0, 0, 0, 36);
 				Size              = UDim2.new(1, 0, 0, 44);
-				BackgroundColor3  = Color3.fromHex("000000");
+				BackgroundColor3  = Skin.Outline;
 				BorderSizePixel   = 0;
 				Visible           = false;
 				GroupTransparency = 1;
@@ -2840,11 +2867,11 @@ local function BuildSection(Host, SecOpts)
 			});
 			local ModePopupGray = Library:CreateInstance("Frame", {
 				Parent = ModePopup; Position = UDim2.new(0, 1, 0, 1);
-				Size = UDim2.new(1, -2, 1, -2); BackgroundColor3 = Color3.fromHex("393939"); BorderSizePixel = 0; ZIndex = 60;
+				Size = UDim2.new(1, -2, 1, -2); BackgroundColor3 = Skin.InnerOutline; BorderSizePixel = 0; ZIndex = 60;
 			});
 			local ModePopupInside = Library:CreateInstance("Frame", {
 				Parent = ModePopupGray; Position = UDim2.new(0, 1, 0, 1);
-				Size = UDim2.new(1, -2, 1, -2); BackgroundColor3 = Color3.fromHex("131313"); BorderSizePixel = 0; ZIndex = 61;
+				Size = UDim2.new(1, -2, 1, -2); BackgroundColor3 = Skin.Track; BorderSizePixel = 0; ZIndex = 61;
 			});
 			Library:CreateInstance("UIListLayout", {
 				Parent = ModePopupInside; FillDirection = Enum.FillDirection.Vertical;
@@ -2853,7 +2880,7 @@ local function BuildSection(Host, SecOpts)
 			local ModeOptionBtns = {};
 			local function RefreshModeOpts()
 				for N, B in ModeOptionBtns do
-					B.TextColor3 = (N == Mode) and Library.Accent or Color3.fromHex("FFFFFF");
+					B.TextColor3 = (N == Mode) and Library.Accent or Skin.Text;
 				end;
 			end;
 			Library:OnAccent(function() RefreshModeOpts() end);
@@ -2893,7 +2920,7 @@ local function BuildSection(Host, SecOpts)
 				local Btn = Library:CreateInstance("TextButton", {
 					Parent = ModePopupInside; Size = UDim2.new(1, 0, 0, 14);
 					BackgroundTransparency = 1; BorderSizePixel = 0; AutoButtonColor = false;
-					Text = Name; TextColor3 = (Name == Mode) and Library.Accent or Color3.fromHex("FFFFFF");
+					Text = Name; TextColor3 = (Name == Mode) and Library.Accent or Skin.Text;
 					TextSize = 12; TextXAlignment = Enum.TextXAlignment.Left; LayoutOrder = Idx; ZIndex = 62;
 				});
 				Library:CreateInstance("UIPadding", { Parent = Btn; PaddingLeft = UDim.new(0, 5) });
@@ -2914,21 +2941,21 @@ local function BuildSection(Host, SecOpts)
 			local SpeedVal = Library:CreateInstance("TextLabel", {
 				Parent = AnimationsPanel; AnchorPoint = Vector2.new(1, 0);
 				Position = UDim2.new(1, 0, 0, 42); Size = UDim2.new(0, 40, 0, 12);
-				BackgroundTransparency = 1; Text = "50%"; TextColor3 = Color3.fromHex("8C8F99"); TextSize = 12;
+				BackgroundTransparency = 1; Text = "50%"; TextColor3 = Skin.TabInactive; TextSize = 12;
 				TextXAlignment = Enum.TextXAlignment.Right;
 			}); FontIt(SpeedVal);
 			local SpTrack = Library:CreateInstance("TextButton", {
 				Parent = AnimationsPanel; Position = UDim2.new(0, 0, 0, 58);
-				Size = UDim2.new(1, 0, 0, 10); BackgroundColor3 = Color3.fromHex("000000");
+				Size = UDim2.new(1, 0, 0, 10); BackgroundColor3 = Skin.Outline;
 				BorderSizePixel = 0; AutoButtonColor = false; Text = "";
 			});
 			Library:CreateInstance("Frame", {
 				Parent = SpTrack; Position = UDim2.new(0, 1, 0, 1);
-				Size = UDim2.new(1, -2, 1, -2); BackgroundColor3 = Color3.fromHex("393939"); BorderSizePixel = 0;
+				Size = UDim2.new(1, -2, 1, -2); BackgroundColor3 = Skin.InnerOutline; BorderSizePixel = 0;
 			});
 			local SpInside = Library:CreateInstance("Frame", {
 				Parent = SpTrack:FindFirstChildOfClass("Frame"); Position = UDim2.new(0, 1, 0, 1);
-				Size = UDim2.new(1, -2, 1, -2); BackgroundColor3 = Color3.fromHex("131313"); BorderSizePixel = 0;
+				Size = UDim2.new(1, -2, 1, -2); BackgroundColor3 = Skin.Track; BorderSizePixel = 0;
 			});
 			local SpFill = Library:CreateInstance("Frame", {
 				Parent = SpInside; Position = UDim2.new(0, 1, 0, 1);
@@ -3161,7 +3188,7 @@ TextTruncate           = Enum.TextTruncate.AtEnd;
 BackgroundTransparency = 1;
 BorderSizePixel        = 0;
 Text                   = Name;
-TextColor3             = Color3.fromHex("FFFFFF");
+TextColor3             = Skin.Text;
 TextSize               = 12;
 TextXAlignment         = Enum.TextXAlignment.Left;
 TextYAlignment         = Enum.TextYAlignment.Center;
@@ -3177,10 +3204,10 @@ MultiLine              = false;
 TextEditable           = true;
 Active                 = true;
 ClipsDescendants       = true;
-BackgroundColor3       = Color3.fromHex("22252D");
+BackgroundColor3       = Skin.Focus;
 BackgroundTransparency = 1;
 BorderSizePixel        = 0;
-TextColor3             = Color3.fromHex("8C8F99");
+TextColor3             = Skin.TabInactive;
 TextSize               = 12;
 TextXAlignment         = Enum.TextXAlignment.Right;
 TextYAlignment         = Enum.TextYAlignment.Center;
@@ -3221,7 +3248,7 @@ Parent                 = MinusBtn;
 Size                   = UDim2.new(1, 0, 1, 0);
 BackgroundTransparency = 1;
 Text                   = "−";
-TextColor3             = Color3.fromHex("8C8F99");
+TextColor3             = Skin.TabInactive;
 TextSize               = 12;
 TextXAlignment         = Enum.TextXAlignment.Center;
 TextYAlignment         = Enum.TextYAlignment.Center;
@@ -3243,7 +3270,7 @@ Parent                 = PlusBtn;
 Size                   = UDim2.new(1, 0, 1, 0);
 BackgroundTransparency = 1;
 Text                   = "+";
-TextColor3             = Color3.fromHex("8C8F99");
+TextColor3             = Skin.TabInactive;
 TextSize               = 12;
 TextXAlignment         = Enum.TextXAlignment.Center;
 TextYAlignment         = Enum.TextYAlignment.Center;
@@ -3255,7 +3282,7 @@ Parent           = Container;
 AnchorPoint      = Vector2.new(0, 1);
 Position         = UDim2.new(0, 0, 1, 0);
 Size             = UDim2.new(1, 0, 0, 10);
-BackgroundColor3 = Color3.fromHex("000000");
+BackgroundColor3 = Skin.Outline;
 BorderSizePixel  = 0;
 AutoButtonColor  = false;
 Text             = "";
@@ -3264,14 +3291,14 @@ Text             = "";
 Parent           = Track;
 Position         = UDim2.new(0, 1, 0, 1);
 Size             = UDim2.new(1, -2, 1, -2);
-BackgroundColor3 = Color3.fromHex("393939");
+BackgroundColor3 = Skin.InnerOutline;
 BorderSizePixel  = 0;
 	});
 	local TrackInside = Library:CreateInstance("Frame", {
 Parent           = TrackGray;
 Position         = UDim2.new(0, 1, 0, 1);
 Size             = UDim2.new(1, -2, 1, -2);
-BackgroundColor3 = Color3.fromHex("131313");
+BackgroundColor3 = Skin.Track;
 BorderSizePixel  = 0;
 	});
 	local Fill = Library:CreateInstance("Frame", {
@@ -3279,7 +3306,7 @@ Name             = "Fill";
 Parent           = TrackInside;
 Position         = UDim2.new(0, 1, 0, 1);
 Size             = UDim2.new(0, 0, 1, -2);
-BackgroundColor3 = Color3.fromHex("3972EC");
+BackgroundColor3 = Skin.Accent;
 BorderSizePixel  = 0;
 	});
 	Library:RegisterAccent(Fill);
@@ -3318,7 +3345,7 @@ Fill.Size = UDim2.new(VisualT, -2, 1, -2);
 	local function EndEdit()
 		Editing = false;
 		ValLbl.BackgroundTransparency = 1;
-		ValLbl.TextColor3 = Color3.fromHex("8C8F99");
+		ValLbl.TextColor3 = Skin.TabInactive;
 	end;
 	local function SetVal(V, Fire)
 		-- A drag or a configuration update supersedes an unfinished edit.
@@ -3352,7 +3379,7 @@ Fill.Size = UDim2.new(VisualT, -2, 1, -2);
 		ValLbl.Text = InitialText;
 		FieldWidth(InitialText, true);
 		ValLbl.BackgroundTransparency = 0;
-		ValLbl.TextColor3 = Color3.fromHex("FFFFFF");
+		ValLbl.TextColor3 = Skin.Text;
 		task.defer(function()
 			if Editing and ValLbl.Parent and ValLbl:IsFocused() and ValLbl.Text == InitialText then
 				ValLbl.CursorPosition = #InitialText + 1;
@@ -3452,7 +3479,7 @@ end;
 			local Btn = Library:CreateInstance("TextButton", {
 				Name                   = "Btn_" .. BtnName;
 				Parent                 = Row;
-				BackgroundColor3       = Color3.fromHex("000000");
+				BackgroundColor3       = Skin.Outline;
 				BorderSizePixel        = 0;
 				AutoButtonColor        = false;
 				Text                   = "";
@@ -3462,7 +3489,7 @@ end;
 				Parent           = Btn;
 				Position         = UDim2.new(0, 1, 0, 1);
 				Size             = UDim2.new(1, -2, 1, -2);
-				BackgroundColor3 = Color3.fromHex("393939");
+				BackgroundColor3 = Skin.InnerOutline;
 				BorderSizePixel  = 0;
 			});
 			local BInside = Library:CreateInstance("Frame", {
@@ -3476,8 +3503,8 @@ end;
 				Parent   = BInside;
 				Rotation = 90;
 				Color    = NewColorSequence({
-					NewColorSequenceKeypoint(0, Color3.fromHex("1B1B1B"));
-					NewColorSequenceKeypoint(1, Color3.fromHex("121212"));
+					NewColorSequenceKeypoint(0, Skin.ControlTop);
+					NewColorSequenceKeypoint(1, Skin.ControlBottom);
 				});
 			});
 			local Lbl = Library:CreateInstance("TextLabel", {
@@ -3487,7 +3514,7 @@ end;
 				BackgroundTransparency = 1;
 				BorderSizePixel        = 0;
 				Text                   = BtnName;
-				TextColor3             = Color3.fromHex("FFFFFF");
+				TextColor3             = Skin.Text;
 				TextSize               = 12;
 				TextXAlignment         = Enum.TextXAlignment.Center;
 				TextYAlignment         = Enum.TextYAlignment.Center;
@@ -3496,7 +3523,7 @@ end;
 			local ClickIn  = TweenInfo.new(0.1,  Enum.EasingStyle.Quad, Enum.EasingDirection.Out);
 			local ClickOut = TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out);
 			local function FlashBg()
-				Library:Tween(BInside, ClickIn, { BackgroundColor3 = Color3.fromHex("DDDDDD") }):Play();
+				Library:Tween(BInside, ClickIn, { BackgroundColor3 = Skin.PressTint }):Play();
 				task.delay(ClickIn.Time, function()
 					Library:Tween(BInside, ClickOut, { BackgroundColor3 = Color3.fromHex("FFFFFF") }):Play();
 				end);
@@ -3509,7 +3536,7 @@ end;
 						Confirming = false;
 						Token = Token + 1;
 						Lbl.Text = BtnName;
-						Library:Tween(Lbl, ClickOut, { TextColor3 = Color3.fromHex("FFFFFF") }):Play();
+						Library:Tween(Lbl, ClickOut, { TextColor3 = Skin.Text }):Play();
 						FlashBg();
 						BtnCB();
 					else
@@ -3522,7 +3549,7 @@ end;
 							if Token == Mine then
 								Confirming = false;
 								Lbl.Text = BtnName;
-								Library:Tween(Lbl, ClickOut, { TextColor3 = Color3.fromHex("FFFFFF") }):Play();
+								Library:Tween(Lbl, ClickOut, { TextColor3 = Skin.Text }):Play();
 							end;
 						end);
 					end;
@@ -3532,7 +3559,7 @@ end;
 					FlashBg();
 					Library:Tween(Lbl, ClickIn, { TextColor3 = Library.Accent }):Play();
 					task.delay(ClickIn.Time, function()
-						Library:Tween(Lbl, ClickOut, { TextColor3 = Color3.fromHex("FFFFFF") }):Play();
+						Library:Tween(Lbl, ClickOut, { TextColor3 = Skin.Text }):Play();
 					end);
 					BtnCB();
 				end);
@@ -3582,7 +3609,7 @@ end;
 			BackgroundTransparency = 1;
 			BorderSizePixel        = 0;
 			Text                   = Name;
-			TextColor3             = Color3.fromHex("FFFFFF");
+			TextColor3             = Skin.Text;
 			TextSize               = 12;
 			TextXAlignment         = Enum.TextXAlignment.Left;
 			TextYAlignment         = Enum.TextYAlignment.Center;
@@ -3596,7 +3623,7 @@ end;
 			Size             = UDim2.new(0, 27, 0, 15);
 			AutoButtonColor  = false;
 			Text             = "";
-			BackgroundColor3 = Color3.fromHex("000105");
+			BackgroundColor3 = Skin.Outline;
 			BorderSizePixel  = 0;
 		});
 		local SwatchInline = Library:CreateInstance("Frame", {
@@ -3604,7 +3631,7 @@ end;
 			Parent           = Swatch;
 			Position         = UDim2.new(0, 1, 0, 1);
 			Size             = UDim2.new(1, -2, 1, -2);
-			BackgroundColor3 = Color3.fromHex("252527");
+			BackgroundColor3 = Skin.Hover;
 			BorderSizePixel  = 0;
 		});
 		local SwatchHandle = Library:CreateInstance("Frame", {
@@ -3647,7 +3674,7 @@ end;
 			Name              = "Picker_" .. Name;
 			Parent            = Host.Gui;
 			Size              = UDim2.new(0, 218, 0, 248);
-			BackgroundColor3  = Color3.fromHex("131313");
+			BackgroundColor3  = Skin.Track;
 			BorderSizePixel   = 0;
 			Visible           = false;
 			GroupTransparency = 1;
@@ -3655,7 +3682,7 @@ end;
 		});
 		local PickerOuterStroke = Library:CreateInstance("UIStroke", {
 			Parent          = PickerHolder;
-			Color           = Color3.fromHex("000000");
+			Color           = Skin.Outline;
 			Thickness       = 1;
 			Transparency    = 1;
 			ApplyStrokeMode = Enum.ApplyStrokeMode.Border;
@@ -3671,7 +3698,7 @@ end;
 		});
 		local PickerInnerStroke = Library:CreateInstance("UIStroke", {
 			Parent          = PickerInner;
-			Color           = Color3.fromHex("393939");
+			Color           = Skin.InnerOutline;
 			Thickness       = 1;
 			Transparency    = 1;
 			ApplyStrokeMode = Enum.ApplyStrokeMode.Border;
@@ -3709,16 +3736,16 @@ end;
 			ZIndex                 = 54;
 		});
 		local CpInactiveSeq = NewColorSequence({
-			NewColorSequenceKeypoint(0, Color3.fromHex("1F1F1F"));
-			NewColorSequenceKeypoint(1, Color3.fromHex("181818"));
+			NewColorSequenceKeypoint(0, Skin.TabTop);
+			NewColorSequenceKeypoint(1, Skin.TabBottom);
 		});
 		local CpActiveSeq = NewColorSequence({
-			NewColorSequenceKeypoint(0, Color3.fromHex("161616"));
-			NewColorSequenceKeypoint(1, Color3.fromHex("151515"));
+			NewColorSequenceKeypoint(0, Skin.ContentTop);
+			NewColorSequenceKeypoint(1, Skin.FooterTop);
 		});
 		local CpAnimInfo = TweenInfo.new(0.3, Enum.EasingStyle.Quint, Enum.EasingDirection.Out);
-		local CpInactiveA, CpInactiveB = Color3.fromHex("1F1F1F"), Color3.fromHex("181818");
-		local CpActiveA,   CpActiveB   = Color3.fromHex("161616"), Color3.fromHex("151515");
+		local CpInactiveA, CpInactiveB = Skin.TabTop, Skin.TabBottom;
+		local CpActiveA,   CpActiveB   = Skin.SelectedTop, Skin.SelectedBottom;
 		local CpOutlineNames = { "TopBlack", "TopGray", "BottomBlack", "BottomGray", "LeftBlack", "LeftGray", "RightBlack", "RightGray" };
 		local ColorPage, AnimationsPanel;
 		local CpTabToken = 0;
@@ -3752,20 +3779,20 @@ end;
 					AnchorPoint            = Anchor;
 					Position               = Pos;
 					Size                   = Sz;
-					BackgroundColor3       = Color3.fromHex(Color);
+					BackgroundColor3       = Color;
 					BorderSizePixel        = 0;
 					BackgroundTransparency = 1;
 					ZIndex                 = ZIdx;
 				});
 			end;
-			local TopBlack    = MakePiece(Vector2.new(0, 0), UDim2.new(0, 0, 0, 0),  UDim2.new(1, 0, 0, 1),  "000000", 4);
-			local TopGray     = MakePiece(Vector2.new(0, 0), UDim2.new(0, 1, 0, 1),  UDim2.new(1, -2, 0, 1), "393939", 4);
-			local BottomBlack = MakePiece(Vector2.new(0, 1), UDim2.new(0, 0, 1, 0),  UDim2.new(1, 0, 0, 1),  "000000", 4);
-			local BottomGray  = MakePiece(Vector2.new(0, 1), UDim2.new(0, 1, 1, -1), UDim2.new(1, -2, 0, 1), "393939", 4);
-			local LeftBlack   = MakePiece(Vector2.new(0, 0), UDim2.new(0, 0, 0, 0),  UDim2.new(0, 1, 1, 0),  "000000", 3);
-			local LeftGray    = MakePiece(Vector2.new(0, 0), UDim2.new(0, 1, 0, 1),  UDim2.new(0, 1, 1, -2), "393939", 3);
-			local RightBlack  = MakePiece(Vector2.new(1, 0), UDim2.new(1, 0, 0, 0),  UDim2.new(0, 1, 1, 0),  "000000", 3);
-			local RightGray   = MakePiece(Vector2.new(1, 0), UDim2.new(1, -1, 0, 1), UDim2.new(0, 1, 1, -2), "393939", 3);
+			local TopBlack    = MakePiece(Vector2.new(0, 0), UDim2.new(0, 0, 0, 0),  UDim2.new(1, 0, 0, 1),  Skin.Outline, 4);
+			local TopGray     = MakePiece(Vector2.new(0, 0), UDim2.new(0, 1, 0, 1),  UDim2.new(1, -2, 0, 1), Skin.InnerOutline, 4);
+			local BottomBlack = MakePiece(Vector2.new(0, 1), UDim2.new(0, 0, 1, 0),  UDim2.new(1, 0, 0, 1),  Skin.Outline, 4);
+			local BottomGray  = MakePiece(Vector2.new(0, 1), UDim2.new(0, 1, 1, -1), UDim2.new(1, -2, 0, 1), Skin.InnerOutline, 4);
+			local LeftBlack   = MakePiece(Vector2.new(0, 0), UDim2.new(0, 0, 0, 0),  UDim2.new(0, 1, 1, 0),  Skin.Outline, 3);
+			local LeftGray    = MakePiece(Vector2.new(0, 0), UDim2.new(0, 1, 0, 1),  UDim2.new(0, 1, 1, -2), Skin.InnerOutline, 3);
+			local RightBlack  = MakePiece(Vector2.new(1, 0), UDim2.new(1, 0, 0, 0),  UDim2.new(0, 1, 1, 0),  Skin.Outline, 3);
+			local RightGray   = MakePiece(Vector2.new(1, 0), UDim2.new(1, -1, 0, 1), UDim2.new(0, 1, 1, -2), Skin.InnerOutline, 3);
 			local TopGradient = Library:CreateInstance("Frame", {
 				Parent                 = Bg;
 				AnchorPoint            = Vector2.new(0, 0);
@@ -3786,7 +3813,7 @@ end;
 				BorderSizePixel        = 0;
 				Text                   = Name;
 				TextSize               = 12;
-				TextColor3             = Color3.fromHex("FFFFFF");
+				TextColor3             = Skin.Text;
 				TextXAlignment         = Enum.TextXAlignment.Center;
 				TextYAlignment         = Enum.TextYAlignment.Center;
 				ZIndex                 = 6;
@@ -3875,7 +3902,7 @@ end;
 			Parent            = MainBg;
 			Position          = UDim2.new(0, 0, 0, 28);
 			Size              = UDim2.new(1, 0, 1, -28);
-			BackgroundColor3  = Color3.fromHex("131313");
+			BackgroundColor3  = Skin.Track;
 			BorderSizePixel   = 0;
 			Visible           = false;
 			GroupTransparency = 1;
@@ -3891,7 +3918,7 @@ end;
 				Size                   = UDim2.new(1, 0, 0, 12);
 				BackgroundTransparency = 1;
 				Text                   = Text;
-				TextColor3             = Color3.fromHex("FFFFFF");
+				TextColor3             = Skin.Text;
 				TextSize               = 12;
 				TextXAlignment         = Enum.TextXAlignment.Left;
 			});
@@ -3903,7 +3930,7 @@ end;
 			Parent           = AnimationsPanel;
 			Position         = UDim2.new(0, 0, 0, 14);
 			Size             = UDim2.new(1, 0, 0, 21);
-			BackgroundColor3 = Color3.fromHex("000000");
+			BackgroundColor3 = Skin.Outline;
 			BorderSizePixel  = 0;
 			AutoButtonColor  = false;
 			Text             = "";
@@ -3912,7 +3939,7 @@ end;
 			Parent           = ModeBox;
 			Position         = UDim2.new(0, 1, 0, 1);
 			Size             = UDim2.new(1, -2, 1, -2);
-			BackgroundColor3 = Color3.fromHex("393939");
+			BackgroundColor3 = Skin.InnerOutline;
 			BorderSizePixel  = 0;
 		});
 		local ModeInside = Library:CreateInstance("Frame", {
@@ -3926,8 +3953,8 @@ end;
 			Parent   = ModeInside;
 			Rotation = 90;
 			Color    = NewColorSequence({
-				NewColorSequenceKeypoint(0, Color3.fromHex("1B1B1B"));
-				NewColorSequenceKeypoint(1, Color3.fromHex("121212"));
+				NewColorSequenceKeypoint(0, Skin.ControlTop);
+				NewColorSequenceKeypoint(1, Skin.ControlBottom);
 			});
 		});
 		local ModeVal = Library:CreateInstance("TextLabel", {
@@ -3936,7 +3963,7 @@ end;
 			Size                   = UDim2.new(1, -14, 1, 0);
 			BackgroundTransparency = 1;
 			Text                   = Mode;
-			TextColor3             = Color3.fromHex("FFFFFF");
+			TextColor3             = Skin.Text;
 			TextSize               = 12;
 			TextXAlignment         = Enum.TextXAlignment.Left;
 			TextYAlignment         = Enum.TextYAlignment.Center;
@@ -3970,7 +3997,7 @@ end;
 			Parent            = AnimationsPanel;
 			Position          = UDim2.new(0, 0, 0, 36);
 			Size              = UDim2.new(1, 0, 0, 44);
-			BackgroundColor3  = Color3.fromHex("000000");
+			BackgroundColor3  = Skin.Outline;
 			BorderSizePixel   = 0;
 			Visible           = false;
 			GroupTransparency = 1;
@@ -3980,7 +4007,7 @@ end;
 			Parent           = ModePopup;
 			Position         = UDim2.new(0, 1, 0, 1);
 			Size             = UDim2.new(1, -2, 1, -2);
-			BackgroundColor3 = Color3.fromHex("393939");
+			BackgroundColor3 = Skin.InnerOutline;
 			BorderSizePixel  = 0;
 			ZIndex           = 60;
 		});
@@ -3988,7 +4015,7 @@ end;
 			Parent           = ModePopupGray;
 			Position         = UDim2.new(0, 1, 0, 1);
 			Size             = UDim2.new(1, -2, 1, -2);
-			BackgroundColor3 = Color3.fromHex("131313");
+			BackgroundColor3 = Skin.Track;
 			BorderSizePixel  = 0;
 			ZIndex           = 61;
 		});
@@ -4001,7 +4028,7 @@ end;
 		local ModeOptionBtns = {};
 		local function RefreshModeOpts()
 			for N, B in ModeOptionBtns do
-				B.TextColor3 = (N == Mode) and Library.Accent or Color3.fromHex("FFFFFF");
+				B.TextColor3 = (N == Mode) and Library.Accent or Skin.Text;
 			end;
 		end;
 		Library:OnAccent(function() RefreshModeOpts() end);
@@ -4045,7 +4072,7 @@ end;
 				BorderSizePixel        = 0;
 				AutoButtonColor        = false;
 				Text                   = Name;
-				TextColor3             = (Name == Mode) and Library.Accent or Color3.fromHex("FFFFFF");
+				TextColor3             = (Name == Mode) and Library.Accent or Skin.Text;
 				TextSize               = 12;
 				TextXAlignment         = Enum.TextXAlignment.Left;
 				LayoutOrder            = Idx;
@@ -4075,7 +4102,7 @@ end;
 			Size                   = UDim2.new(0, 40, 0, 12);
 			BackgroundTransparency = 1;
 			Text                   = "50%";
-			TextColor3             = Color3.fromHex("8C8F99");
+			TextColor3             = Skin.TabInactive;
 			TextSize               = 12;
 			TextXAlignment         = Enum.TextXAlignment.Right;
 		}); FontIt(SpeedVal);
@@ -4083,18 +4110,18 @@ end;
 			Parent           = AnimationsPanel;
 			Position         = UDim2.new(0, 0, 0, 58);
 			Size             = UDim2.new(1, 0, 0, 10);
-			BackgroundColor3 = Color3.fromHex("000000");
+			BackgroundColor3 = Skin.Outline;
 			BorderSizePixel  = 0;
 			AutoButtonColor  = false;
 			Text             = "";
 		});
 		local SpGray = Library:CreateInstance("Frame", {
 			Parent = SpTrack; Position = UDim2.new(0, 1, 0, 1);
-			Size = UDim2.new(1, -2, 1, -2); BackgroundColor3 = Color3.fromHex("393939"); BorderSizePixel = 0;
+			Size = UDim2.new(1, -2, 1, -2); BackgroundColor3 = Skin.InnerOutline; BorderSizePixel = 0;
 		});
 		local SpInside = Library:CreateInstance("Frame", {
 			Parent = SpGray; Position = UDim2.new(0, 1, 0, 1);
-			Size = UDim2.new(1, -2, 1, -2); BackgroundColor3 = Color3.fromHex("131313"); BorderSizePixel = 0;
+			Size = UDim2.new(1, -2, 1, -2); BackgroundColor3 = Skin.Track; BorderSizePixel = 0;
 		});
 		local SpFill = Library:CreateInstance("Frame", {
 			Parent           = SpInside;
@@ -4148,7 +4175,7 @@ end;
 		});
 		Library:CreateInstance("UIStroke", {
 			Parent          = SatValArea;
-			Color           = Color3.fromHex("000105");
+			Color           = Skin.Outline;
 			Thickness       = 1;
 			ApplyStrokeMode = Enum.ApplyStrokeMode.Border;
 		});
@@ -4214,7 +4241,7 @@ end;
 		});
 		Library:CreateInstance("UIStroke", {
 			Parent          = HueArea;
-			Color           = Color3.fromHex("000105");
+			Color           = Skin.Outline;
 			Thickness       = 1;
 			ApplyStrokeMode = Enum.ApplyStrokeMode.Border;
 		});
@@ -4254,7 +4281,7 @@ end;
 		});
 		Library:CreateInstance("UIStroke", {
 			Parent          = AlphaArea;
-			Color           = Color3.fromHex("000105");
+			Color           = Skin.Outline;
 			Thickness       = 1;
 			ApplyStrokeMode = Enum.ApplyStrokeMode.Border;
 		});
@@ -4292,7 +4319,7 @@ end;
 				AnchorPoint      = Vector2.new(0, 1);
 				Position         = UDim2.new(0, 0, 1, -YOffFromBottom);
 				Size             = UDim2.new(1, 0, 0, 18);
-				BackgroundColor3 = Color3.fromHex("000000");
+				BackgroundColor3 = Skin.Outline;
 				BorderSizePixel  = 0;
 				ZIndex           = 55;
 			});
@@ -4300,7 +4327,7 @@ end;
 				Parent           = Box;
 				Position         = UDim2.new(0, 1, 0, 1);
 				Size             = UDim2.new(1, -2, 1, -2);
-				BackgroundColor3 = Color3.fromHex("393939");
+				BackgroundColor3 = Skin.InnerOutline;
 				BorderSizePixel  = 0;
 			});
 			local Inside = Library:CreateInstance("Frame", {
@@ -4314,8 +4341,8 @@ end;
 				Parent   = Inside;
 				Rotation = 90;
 				Color    = NewColorSequence({
-					NewColorSequenceKeypoint(0, Color3.fromHex("1B1B1B"));
-					NewColorSequenceKeypoint(1, Color3.fromHex("121212"));
+					NewColorSequenceKeypoint(0, Skin.ControlTop);
+					NewColorSequenceKeypoint(1, Skin.ControlBottom);
 				});
 			});
 			local Input = Library:CreateInstance("TextBox", {
@@ -4326,8 +4353,8 @@ end;
 				BorderSizePixel        = 0;
 				ClearTextOnFocus       = false;
 				Text                   = "";
-				PlaceholderColor3      = Color3.fromHex("5E626B");
-				TextColor3             = Color3.fromHex("FFFFFF");
+				PlaceholderColor3      = Skin.Hint;
+				TextColor3             = Skin.Text;
 				TextSize               = 12;
 				TextXAlignment         = Enum.TextXAlignment.Center;
 				TextYAlignment         = Enum.TextYAlignment.Center;
@@ -4544,7 +4571,7 @@ end;
 			Size                   = UDim2.new(1, 0, 0, 12);
 			BackgroundTransparency = 1;
 			Text                   = Name;
-			TextColor3             = Color3.fromHex("FFFFFF");
+			TextColor3             = Skin.Text;
 			TextSize               = 12;
 			TextXAlignment         = Enum.TextXAlignment.Left;
 			TextYAlignment         = Enum.TextYAlignment.Center;
@@ -4556,7 +4583,7 @@ end;
 			AnchorPoint      = Vector2.new(0, 1);
 			Position         = UDim2.new(0, 0, 1, 0);
 			Size             = UDim2.new(1, 0, 0, 21);
-			BackgroundColor3 = Color3.fromHex("000000");
+			BackgroundColor3 = Skin.Outline;
 			BorderSizePixel  = 0;
 			AutoButtonColor  = false;
 			Text             = "";
@@ -4565,7 +4592,7 @@ end;
 			Parent           = Box;
 			Position         = UDim2.new(0, 1, 0, 1);
 			Size             = UDim2.new(1, -2, 1, -2);
-			BackgroundColor3 = Color3.fromHex("393939");
+			BackgroundColor3 = Skin.InnerOutline;
 			BorderSizePixel  = 0;
 		});
 		local BoxInside = Library:CreateInstance("Frame", {
@@ -4579,8 +4606,8 @@ end;
 			Parent   = BoxInside;
 			Rotation = 90;
 			Color    = NewColorSequence({
-				NewColorSequenceKeypoint(0, Color3.fromHex("1B1B1B"));
-				NewColorSequenceKeypoint(1, Color3.fromHex("121212"));
+				NewColorSequenceKeypoint(0, Skin.ControlTop);
+				NewColorSequenceKeypoint(1, Skin.ControlBottom);
 			});
 		});
 		local ValLbl = Library:CreateInstance("TextLabel", {
@@ -4590,7 +4617,7 @@ end;
 			Size                   = UDim2.new(1, -14, 1, 0);
 			BackgroundTransparency = 1;
 			Text                   = "";
-			TextColor3             = Color3.fromHex("FFFFFF");
+			TextColor3             = Skin.Text;
 			TextSize               = 12;
 			TextXAlignment         = Enum.TextXAlignment.Left;
 			TextYAlignment         = Enum.TextYAlignment.Center;
@@ -4632,7 +4659,7 @@ end;
 			Name              = "DropdownPopup";
 			Parent            = Host.Gui;
 			Size              = UDim2.new(0, 100, 0, 0);
-			BackgroundColor3  = Color3.fromHex("000000");
+			BackgroundColor3  = Skin.Outline;
 			BorderSizePixel   = 0;
 			Visible           = false;
 			GroupTransparency = 1;
@@ -4650,7 +4677,7 @@ end;
 			Parent           = Popup;
 			Position         = UDim2.new(0, 0, 0, 0);
 			Size             = UDim2.new(1, 0, 1, 0);
-			BackgroundColor3 = Color3.fromHex("393939");
+			BackgroundColor3 = Skin.InnerOutline;
 			BorderSizePixel  = 0;
 			ZIndex           = 50;
 		});
@@ -4665,12 +4692,12 @@ end;
 			Parent                 = PopupGray;
 			Position               = UDim2.new(0, 0, 0, 0);
 			Size                   = UDim2.new(1, 0, 1, 0);
-			BackgroundColor3       = Color3.fromHex("131313");
+			BackgroundColor3       = Skin.Track;
 			BorderSizePixel        = 0;
 			CanvasSize             = UDim2.fromOffset(0, 0);
 			AutomaticCanvasSize    = Enum.AutomaticSize.None;
 			ScrollBarThickness     = 2;
-			ScrollBarImageColor3   = Color3.fromHex("808080");
+			ScrollBarImageColor3   = Skin.Accent;
 			ScrollingDirection     = Enum.ScrollingDirection.Y;
 			Active                 = true;
 			ClipsDescendants       = true;
@@ -4714,7 +4741,7 @@ end;
 		local OptColorInfo = TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out);
 		local function RefreshColors()
 			for _, B in OptionButtons do
-				local Target = IsSelected(B.Text) and Library.Accent or Color3.fromHex("FFFFFF");
+				local Target = IsSelected(B.Text) and Library.Accent or Skin.Text;
 				Library:Tween(B, OptColorInfo, { TextColor3 = Target }):Play();
 			end;
 		end;
@@ -4741,11 +4768,11 @@ end;
 					Name                   = "Option_" .. tostring(Opt);
 					Parent                 = PopupInside;
 					Size                   = UDim2.new(1, 0, 0, ItemHeight);
-					BackgroundColor3       = Color3.fromHex("131313");
+					BackgroundColor3       = Skin.Track;
 					BorderSizePixel        = 0;
 					AutoButtonColor        = false;
 					Text                   = tostring(Opt);
-					TextColor3             = IsSelected(Opt) and Library.Accent or Color3.fromHex("FFFFFF");
+					TextColor3             = IsSelected(Opt) and Library.Accent or Skin.Text;
 					TextSize               = 12;
 					TextXAlignment         = Enum.TextXAlignment.Left;
 					TextYAlignment         = Enum.TextYAlignment.Center;
@@ -4930,7 +4957,7 @@ end;
 			Size                   = UDim2.new(1, 0, 0, 12);
 			BackgroundTransparency = 1;
 			Text                   = Name;
-			TextColor3             = Color3.fromHex("FFFFFF");
+			TextColor3             = Skin.Text;
 			TextSize               = 12;
 			TextXAlignment         = Enum.TextXAlignment.Left;
 			TextYAlignment         = Enum.TextYAlignment.Center;
@@ -4942,14 +4969,14 @@ end;
 			AnchorPoint      = Vector2.new(0, 1);
 			Position         = UDim2.new(0, 0, 1, 0);
 			Size             = UDim2.new(1, 0, 0, 21);
-			BackgroundColor3 = Color3.fromHex("000000");
+			BackgroundColor3 = Skin.Outline;
 			BorderSizePixel  = 0;
 		});
 		local BoxGray = Library:CreateInstance("Frame", {
 			Parent           = Box;
 			Position         = UDim2.new(0, 1, 0, 1);
 			Size             = UDim2.new(1, -2, 1, -2);
-			BackgroundColor3 = Color3.fromHex("393939");
+			BackgroundColor3 = Skin.InnerOutline;
 			BorderSizePixel  = 0;
 		});
 		local BoxInside = Library:CreateInstance("Frame", {
@@ -4963,8 +4990,8 @@ end;
 			Parent   = BoxInside;
 			Rotation = 90;
 			Color    = NewColorSequence({
-				NewColorSequenceKeypoint(0, Color3.fromHex("1B1B1B"));
-				NewColorSequenceKeypoint(1, Color3.fromHex("121212"));
+				NewColorSequenceKeypoint(0, Skin.ControlTop);
+				NewColorSequenceKeypoint(1, Skin.ControlBottom);
 			});
 		});
 		local Input = Library:CreateInstance("TextBox", {
@@ -4977,8 +5004,8 @@ end;
 			ClearTextOnFocus       = false;
 			Text                   = Default;
 			PlaceholderText        = Placeholder;
-			PlaceholderColor3      = Color3.fromHex("5E626B");
-			TextColor3             = Color3.fromHex("FFFFFF");
+			PlaceholderColor3      = Skin.Hint;
+			TextColor3             = Skin.Text;
 			TextSize               = 12;
 			TextXAlignment         = Enum.TextXAlignment.Left;
 			TextYAlignment         = Enum.TextYAlignment.Center;
@@ -5055,7 +5082,7 @@ end;
 			Size                   = UDim2.new(1, -62, 1, 0);
 			BackgroundTransparency = 1;
 			Text                   = Name;
-			TextColor3             = Color3.fromHex("FFFFFF");
+			TextColor3             = Skin.Text;
 			TextSize               = 12;
 			TextXAlignment         = Enum.TextXAlignment.Left;
 			TextYAlignment         = Enum.TextYAlignment.Center;
@@ -5067,14 +5094,14 @@ end;
 			AnchorPoint      = Vector2.new(1, 0.5);
 			Position         = UDim2.new(1, 0, 0.5, 0);
 			Size             = UDim2.fromOffset(56, 16);
-			BackgroundColor3 = Color3.fromHex("000000");
+			BackgroundColor3 = Skin.Outline;
 			BorderSizePixel  = 0;
 		});
 		local BoxGray = Library:CreateInstance("Frame", {
 			Parent           = Box;
 			Position         = UDim2.new(0, 1, 0, 1);
 			Size             = UDim2.new(1, -2, 1, -2);
-			BackgroundColor3 = Color3.fromHex("393939");
+			BackgroundColor3 = Skin.InnerOutline;
 			BorderSizePixel  = 0;
 		});
 		local BoxInside = Library:CreateInstance("Frame", {
@@ -5088,8 +5115,8 @@ end;
 			Parent   = BoxInside;
 			Rotation = 90;
 			Color    = NewColorSequence({
-				NewColorSequenceKeypoint(0, Color3.fromHex("1B1B1B"));
-				NewColorSequenceKeypoint(1, Color3.fromHex("121212"));
+				NewColorSequenceKeypoint(0, Skin.ControlTop);
+				NewColorSequenceKeypoint(1, Skin.ControlBottom);
 			});
 		});
 		local Display = Library:CreateInstance("TextLabel", {
@@ -5098,7 +5125,7 @@ end;
 			Size                   = UDim2.new(1, 0, 1, 0);
 			BackgroundTransparency = 1;
 			Text                   = KeyDisplay(Key);
-			TextColor3             = Color3.fromHex("FFFFFF");
+			TextColor3             = Skin.Text;
 			TextSize               = 12;
 			TextXAlignment         = Enum.TextXAlignment.Center;
 			TextYAlignment         = Enum.TextYAlignment.Center;
@@ -5112,7 +5139,7 @@ end;
 				Display.TextColor3 = Library.Accent;
 			else
 				Display.Text       = KeyDisplay(Key);
-				Display.TextColor3 = Color3.fromHex("FFFFFF");
+				Display.TextColor3 = Skin.Text;
 			end;
 		end;
 		local function CancelListen()
@@ -5160,7 +5187,7 @@ end;
 			Parent            = Host.Gui;
 			Size              = UDim2.new(0, 80, 0, 0);
 			AutomaticSize     = Enum.AutomaticSize.Y;
-			BackgroundColor3  = Color3.fromHex("000000");
+			BackgroundColor3  = Skin.Outline;
 			BorderSizePixel   = 0;
 			Visible           = false;
 			GroupTransparency = 1;
@@ -5177,7 +5204,7 @@ end;
 			Parent           = Popup;
 			Size             = UDim2.new(1, 0, 0, 0);
 			AutomaticSize    = Enum.AutomaticSize.Y;
-			BackgroundColor3 = Color3.fromHex("393939");
+			BackgroundColor3 = Skin.InnerOutline;
 			BorderSizePixel  = 0;
 			ZIndex           = 50;
 		});
@@ -5192,7 +5219,7 @@ end;
 			Parent           = PopupGray;
 			Size             = UDim2.new(1, 0, 0, 0);
 			AutomaticSize    = Enum.AutomaticSize.Y;
-			BackgroundColor3 = Color3.fromHex("131313");
+			BackgroundColor3 = Skin.Track;
 			BorderSizePixel  = 0;
 			ZIndex           = 50;
 		});
@@ -5215,7 +5242,7 @@ end;
 		local ModeBtns = {};
 		local function RefreshModeBtns()
 			for M, B in ModeBtns do
-				B.TextColor3 = (M == Mode) and Library.Accent or Color3.fromHex("FFFFFF");
+				B.TextColor3 = (M == Mode) and Library.Accent or Skin.Text;
 			end;
 		end;
 		local function ClosePopup()
@@ -5257,7 +5284,7 @@ end;
 				BorderSizePixel        = 0;
 				AutoButtonColor        = false;
 				Text                   = M;
-				TextColor3             = Color3.fromHex("FFFFFF");
+				TextColor3             = Skin.Text;
 				TextSize               = 12;
 				TextXAlignment         = Enum.TextXAlignment.Left;
 				LayoutOrder            = I;
@@ -5414,7 +5441,7 @@ end;
 			Size                   = UDim2.new(1, 0, 0, 12);
 			BackgroundTransparency = 1;
 			Text                   = Name;
-			TextColor3             = Color3.fromHex("FFFFFF");
+			TextColor3             = Skin.Text;
 			TextSize               = 12;
 			TextXAlignment         = Enum.TextXAlignment.Left;
 		});
@@ -5425,12 +5452,12 @@ end;
 			AnchorPoint      = Vector2.new(0, 1);
 			Position         = UDim2.new(0, 0, 1, 0);
 			Size             = UDim2.new(1, 0, 0, Height);
-			BackgroundColor3 = Color3.fromHex("000000");
+			BackgroundColor3 = Skin.Outline;
 			BorderSizePixel  = 0;
 		});
 		local BoxGray = Library:CreateInstance("Frame", {
 			Parent = Box; Position = UDim2.new(0, 1, 0, 1);
-			Size = UDim2.new(1, -2, 1, -2); BackgroundColor3 = Color3.fromHex("393939"); BorderSizePixel = 0;
+			Size = UDim2.new(1, -2, 1, -2); BackgroundColor3 = Skin.InnerOutline; BorderSizePixel = 0;
 		});
 		local BoxInside = Library:CreateInstance("Frame", {
 			Parent = BoxGray; Position = UDim2.new(0, 1, 0, 1);
@@ -5439,8 +5466,8 @@ end;
 		Library:CreateInstance("UIGradient", {
 			Parent = BoxInside; Rotation = 90;
 			Color = NewColorSequence({
-				NewColorSequenceKeypoint(0, Color3.fromHex("1B1B1B"));
-				NewColorSequenceKeypoint(1, Color3.fromHex("121212"));
+				NewColorSequenceKeypoint(0, Skin.ControlTop);
+				NewColorSequenceKeypoint(1, Skin.ControlBottom);
 			});
 		});
 		local Scroller = Library:CreateInstance("ScrollingFrame", {
@@ -5475,7 +5502,7 @@ end;
 		local OptColorInfo = TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out);
 		local function RefreshColors()
 			for _, B in OptionButtons do
-				local Target = IsSelected(B.Text) and Library.Accent or Color3.fromHex("FFFFFF");
+				local Target = IsSelected(B.Text) and Library.Accent or Skin.Text;
 				Library:Tween(B, OptColorInfo, { TextColor3 = Target }):Play();
 			end;
 		end;
@@ -5505,7 +5532,7 @@ end;
 					BorderSizePixel        = 0;
 					AutoButtonColor        = false;
 					Text                   = tostring(Opt);
-					TextColor3             = IsSelected(Opt) and Library.Accent or Color3.fromHex("FFFFFF");
+					TextColor3             = IsSelected(Opt) and Library.Accent or Skin.Text;
 					TextSize               = 12;
 					TextXAlignment         = Enum.TextXAlignment.Left;
 					LayoutOrder            = I;
@@ -5575,7 +5602,7 @@ function Library:Window(Opts)
 		Height = math.clamp(tonumber(Opts.Height) or MobileDesignH, MinHeight, MobileDesignH);
 	end;
 	local Gui = self:CreateInstance("ScreenGui", {
-		Name = "XoneScriptKTallWindow";
+		Name = "NolsakenWindow";
 		Parent = (gethui and gethui()) or CoreGui;
 		IgnoreGuiInset = true;
 		ResetOnSpawn = false;
@@ -5594,13 +5621,13 @@ function Library:Window(Opts)
 		Parent   = Outer;
 		Rotation = 90;
 		Color    = NewColorSequence({
-			NewColorSequenceKeypoint(0, Color3.fromHex("212121"));
-			NewColorSequenceKeypoint(1, Color3.fromHex("1A1A1A"));
+			NewColorSequenceKeypoint(0, Skin.Top);
+			NewColorSequenceKeypoint(1, Skin.Bottom);
 		});
 	});
 	self:CreateInstance("UIStroke", {
 		Parent          = Outer;
-		Color           = Color3.fromHex("000000");
+		Color           = Skin.Outline;
 		Thickness       = 1;
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border;
 		LineJoinMode    = Enum.LineJoinMode.Miter;
@@ -5613,7 +5640,7 @@ function Library:Window(Opts)
 		BackgroundTransparency = 1;
 		BorderSizePixel = 0;
 	});
-	pcall(function() Library:AddGlowingV2(Outer, Color3.fromHex("000000"), 0.55) end);
+	pcall(function() Library:AddGlowingV2(Outer, Skin.Shadow, 0.55) end);
 	pcall(function() Library:AddGlowingV2(Outer, Library.Accent, 0.86) end);
 	-- 设计尺寸 -> 视口缩放（与 FlixLibrary 一致：95% 视口、0.25 ~ 1.6）
 	local function ComputeFitScale()
@@ -5631,7 +5658,7 @@ function Library:Window(Opts)
 	local AnimScale = self:CreateInstance("UIScale", { Parent = Outer; Scale = FitScale });
 	self:CreateInstance("UIStroke", {
 		Parent          = InnerOutline;
-		Color           = Color3.fromHex("393939");
+		Color           = Skin.InnerOutline;
 		Thickness       = 1;
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border;
 		LineJoinMode    = Enum.LineJoinMode.Miter;
@@ -5650,7 +5677,7 @@ function Library:Window(Opts)
 		Rotation = 0;
 	});
 	Library:RegisterAccentGradient(TopLineGradient);
-	local TitleText = tostring(Opts.Title or Opts.Name or "XoneScriptK");
+	local TitleText = tostring(Opts.Title or Opts.Name or Library.Name);
 	local Title = self:CreateInstance("TextLabel", {
 		Name                   = "Title";
 		Parent                 = Outer;
@@ -5659,7 +5686,7 @@ function Library:Window(Opts)
 		BackgroundTransparency = 1;
 		BorderSizePixel        = 0;
 		Text                   = TitleText;
-		TextColor3             = Color3.fromHex("FFFFFF");
+		TextColor3             = Skin.TitleTop;
 		TextSize               = 12;
 		TextXAlignment         = Enum.TextXAlignment.Left;
 		TextYAlignment         = Enum.TextYAlignment.Center;
@@ -5677,8 +5704,8 @@ function Library:Window(Opts)
 		Parent   = Content;
 		Rotation = 90;
 		Color    = NewColorSequence({
-			NewColorSequenceKeypoint(0, Color3.fromHex("161616"));
-			NewColorSequenceKeypoint(1, Color3.fromHex("101010"));
+			NewColorSequenceKeypoint(0, Skin.ContentTop);
+			NewColorSequenceKeypoint(1, Skin.ContentBottom);
 		});
 	});
 	local function ContentEdge(Name, Anchor, Pos, Sz, Color)
@@ -5688,17 +5715,17 @@ function Library:Window(Opts)
 			AnchorPoint      = Anchor;
 			Position         = Pos;
 			Size             = Sz;
-			BackgroundColor3 = Color3.fromHex(Color);
+			BackgroundColor3 = Color;
 			BorderSizePixel  = 0;
 			ZIndex           = 10;
 		});
 	end;
-	ContentEdge("LeftBlack",   Vector2.new(0, 0), UDim2.new(0, 0, 0, 0),  UDim2.new(0, 1, 1, 0),   "000000");
-	ContentEdge("LeftGray",    Vector2.new(0, 0), UDim2.new(0, 1, 0, 1),  UDim2.new(0, 1, 1, -2),  "393939");
-	ContentEdge("RightBlack",  Vector2.new(1, 0), UDim2.new(1, 0, 0, 0),  UDim2.new(0, 1, 1, 0),   "000000");
-	ContentEdge("RightGray",   Vector2.new(1, 0), UDim2.new(1, -1, 0, 1), UDim2.new(0, 1, 1, -2),  "393939");
-	ContentEdge("BottomBlack", Vector2.new(0, 1), UDim2.new(0, 0, 1, 0),  UDim2.new(1, 0, 0, 1),   "000000");
-	ContentEdge("BottomGray",  Vector2.new(0, 1), UDim2.new(0, 1, 1, -1), UDim2.new(1, -2, 0, 1),  "393939");
+	ContentEdge("LeftBlack",   Vector2.new(0, 0), UDim2.new(0, 0, 0, 0),  UDim2.new(0, 1, 1, 0),   Skin.Outline);
+	ContentEdge("LeftGray",    Vector2.new(0, 0), UDim2.new(0, 1, 0, 1),  UDim2.new(0, 1, 1, -2),  Skin.InnerOutline);
+	ContentEdge("RightBlack",  Vector2.new(1, 0), UDim2.new(1, 0, 0, 0),  UDim2.new(0, 1, 1, 0),   Skin.Outline);
+	ContentEdge("RightGray",   Vector2.new(1, 0), UDim2.new(1, -1, 0, 1), UDim2.new(0, 1, 1, -2),  Skin.InnerOutline);
+	ContentEdge("BottomBlack", Vector2.new(0, 1), UDim2.new(0, 0, 1, 0),  UDim2.new(1, 0, 0, 1),   Skin.Outline);
+	ContentEdge("BottomGray",  Vector2.new(0, 1), UDim2.new(0, 1, 1, -1), UDim2.new(1, -2, 0, 1),  Skin.InnerOutline);
 	self:Draggable(Outer);
 	self:Resizable(Outer, Vector2.new(MinWidth, MinHeight));
 	local Window = { Gui = Gui, Outer = Outer, TopLine = TopLine, Content = Content };
@@ -5748,7 +5775,7 @@ function Library:Window(Opts)
 		AnchorPoint            = Vector2.new(0, 1);
 		Position               = UDim2.new(0, 0, 0, -4);
 		Size                   = UDim2.new(1, 0, 0, 150);
-		BackgroundColor3       = Color3.fromHex("101010");
+		BackgroundColor3       = Skin.ContentBottom;
 		BorderSizePixel        = 0;
 		CanvasSize             = UDim2.fromOffset(0, 0);
 		AutomaticCanvasSize    = Enum.AutomaticSize.Y;
@@ -5762,7 +5789,7 @@ function Library:Window(Opts)
 	});
 	Library:CreateInstance("UIStroke", {
 		Parent    = SearchResults;
-		Color     = Color3.fromHex("393939");
+		Color     = Skin.InnerOutline;
 		Thickness = 1;
 	});
 	Library:CreateInstance("UIListLayout", {
@@ -5783,12 +5810,12 @@ function Library:Window(Opts)
 		Name                   = "Input";
 		Parent                 = SearchRoot;
 		Size                   = UDim2.fromScale(1, 1);
-		BackgroundColor3       = Color3.fromHex("101010");
+		BackgroundColor3       = Skin.ContentBottom;
 		BorderSizePixel        = 0;
 		Text                   = "";
 		PlaceholderText        = tostring(Opts.SearchPlaceholder or "Search");
-		TextColor3             = Color3.fromHex("FFFFFF");
-		PlaceholderColor3      = Color3.fromHex("777777");
+		TextColor3             = Skin.Text;
+		PlaceholderColor3      = Skin.Hint;
 		TextSize               = 11;
 		TextXAlignment         = Enum.TextXAlignment.Left;
 		TextYAlignment         = Enum.TextYAlignment.Center;
@@ -5797,7 +5824,7 @@ function Library:Window(Opts)
 	});
 	Library:CreateInstance("UIStroke", {
 		Parent    = SearchInput;
-		Color     = Color3.fromHex("393939");
+		Color     = Skin.InnerOutline;
 		Thickness = 1;
 	});
 	Library:CreateInstance("UIPadding", {
@@ -5982,29 +6009,29 @@ function Library:Window(Opts)
 		if Count == 0 then
 			local Empty = Library:CreateInstance("TextLabel", {
 				Parent = SearchResults; Size = UDim2.new(1, 0, 0, 31); BackgroundTransparency = 1;
-				Text = "No results"; TextColor3 = Color3.fromHex("777777"); TextSize = 11; ZIndex = 101;
+				Text = "No results"; TextColor3 = Skin.Hint; TextSize = 11; ZIndex = 101;
 			});
 			if ProggyCleanFont then Empty.FontFace = ProggyCleanFont end;
 		else
 			for I = 1, Count do
 				local Entry = Entries[I];
 				local Button = Library:CreateInstance("TextButton", {
-					Parent = SearchResults; Size = UDim2.new(1, 0, 0, 33); BackgroundColor3 = Color3.fromHex("181818");
+					Parent = SearchResults; Size = UDim2.new(1, 0, 0, 33); BackgroundColor3 = Skin.TabBottom;
 					BorderSizePixel = 0; AutoButtonColor = false; Text = ""; LayoutOrder = I; ZIndex = 101;
 				});
 				local NameLabel = Library:CreateInstance("TextLabel", {
 					Parent = Button; Position = UDim2.fromOffset(5, 2); Size = UDim2.new(1, -10, 0, 15);
-					BackgroundTransparency = 1; Text = Entry.Name; TextColor3 = Color3.fromHex("FFFFFF");
+					BackgroundTransparency = 1; Text = Entry.Name; TextColor3 = Skin.Text;
 					TextSize = 11; TextXAlignment = Enum.TextXAlignment.Left; TextTruncate = Enum.TextTruncate.AtEnd; ZIndex = 102;
 				});
 				local PathLabel = Library:CreateInstance("TextLabel", {
 					Parent = Button; Position = UDim2.fromOffset(5, 17); Size = UDim2.new(1, -10, 0, 12);
-					BackgroundTransparency = 1; Text = Entry.Path; TextColor3 = Color3.fromHex("777777");
+					BackgroundTransparency = 1; Text = Entry.Path; TextColor3 = Skin.Hint;
 					TextSize = 9; TextXAlignment = Enum.TextXAlignment.Left; TextTruncate = Enum.TextTruncate.AtEnd; ZIndex = 102;
 				});
 				if ProggyCleanFont then NameLabel.FontFace = ProggyCleanFont; PathLabel.FontFace = ProggyCleanFont end;
-				Button.MouseEnter:Connect(function() Button.BackgroundColor3 = Color3.fromHex("232323") end);
-				Button.MouseLeave:Connect(function() Button.BackgroundColor3 = Color3.fromHex("181818") end);
+				Button.MouseEnter:Connect(function() Button.BackgroundColor3 = Skin.SelectedTop end);
+				Button.MouseLeave:Connect(function() Button.BackgroundColor3 = Skin.TabBottom end);
 				Button.MouseButton1Click:Connect(function() self:RevealSearchResult(Entry) end);
 			end;
 		end;
@@ -6174,14 +6201,14 @@ function Library:Window(Opts)
 			if P.Button and P.Button.Parent then
 				local On = (P == Window._ActivePage);
 				if P.IconLabel then
-					P.IconLabel.TextColor3 = On and Color3.fromHex("FFFFFF") or Color3.fromHex("8C8F99");
+					P.IconLabel.TextColor3 = On and Skin.TabActive or Skin.TabInactive;
 				end;
 				if P.IconImage then
-					P.IconImage.ImageColor3 = On and Color3.fromHex("FFFFFF") or Color3.fromHex("8C8F99");
+					P.IconImage.ImageColor3 = On and Skin.TabActive or Skin.TabInactive;
 				end;
 				if P.TopLine then P.TopLine.BackgroundTransparency = On and 0 or 1 end;
-				if P.Stroke then P.Stroke.Color = On and Library.Accent or Color3.fromHex("393939") end;
-				if P.Bg then P.Bg.BackgroundColor3 = On and Color3.fromHex("1F1F1F") or Color3.fromHex("161616") end;
+				if P.Stroke then P.Stroke.Color = On and Library.Accent or Skin.InnerOutline end;
+				if P.Bg then P.Bg.BackgroundColor3 = On and Skin.Selected or Skin.ContentTop end;
 			end;
 		end;
 	end;
@@ -6248,13 +6275,13 @@ function Library:Window(Opts)
 			Parent                 = Btn;
 			Position               = UDim2.new(0, 0, 0, 1);
 			Size                   = UDim2.new(1, 0, 1, -1);
-			BackgroundColor3       = Color3.fromHex("161616");
+			BackgroundColor3       = Skin.ContentTop;
 			BorderSizePixel        = 0;
 			ZIndex                 = 6;
 		});
 		PageRef.Stroke = Library:CreateInstance("UIStroke", {
 			Parent          = Bg;
-			Color           = Color3.fromHex("393939");
+			Color           = Skin.InnerOutline;
 			Thickness       = 1;
 			ApplyStrokeMode = Enum.ApplyStrokeMode.Border;
 		});
@@ -6283,7 +6310,7 @@ function Library:Window(Opts)
 				Image                  = PageRef.IconAsset;
                 ImageRectSize          = PageRef.Sprite and Vector2.new(48,48) or Vector2.new(0,0);
                 ImageRectOffset        = PageRef.Sprite and Vector2.new(PageRef.Sprite[2],PageRef.Sprite[3]) or Vector2.new(0,0);
-				ImageColor3            = Color3.fromHex("8C8F99");
+				ImageColor3            = Skin.TabInactive;
 				ScaleType              = Enum.ScaleType.Fit;
 				ZIndex                 = 7;
 			});
@@ -6294,7 +6321,7 @@ function Library:Window(Opts)
 				BackgroundTransparency = 1;
 				BorderSizePixel        = 0;
 				Text                   = PageRef.Glyph or Initial(PageRef.Name);
-				TextColor3             = Color3.fromHex("8C8F99");
+				TextColor3             = Skin.TabInactive;
 				TextSize               = 12;
 				TextXAlignment         = Enum.TextXAlignment.Center;
 				TextYAlignment         = Enum.TextYAlignment.Center;
@@ -6305,10 +6332,10 @@ function Library:Window(Opts)
 		PageRef.Button = Btn;
 		Library:Tooltip(Btn, PageRef.Name);
 		Library:Connection(Btn.MouseEnter, function()
-			if Window._ActivePage ~= PageRef then Bg.BackgroundColor3 = Color3.fromHex("202020") end;
+			if Window._ActivePage ~= PageRef then Bg.BackgroundColor3 = Skin.Hover end;
 		end);
 		Library:Connection(Btn.MouseLeave, function()
-			if Window._ActivePage ~= PageRef then Bg.BackgroundColor3 = Color3.fromHex("161616") end;
+			if Window._ActivePage ~= PageRef then Bg.BackgroundColor3 = Skin.ContentTop end;
 		end);
 		Library:Connection(Btn.MouseButton1Click, function() Window:SetPage(PageRef) end);
 		RefreshPageButtons();
@@ -6378,8 +6405,8 @@ function Library:Window(Opts)
 			Parent   = Bg;
 			Rotation = 90;
 			Color    = NewColorSequence({
-				NewColorSequenceKeypoint(0, Color3.fromHex("1F1F1F"));
-				NewColorSequenceKeypoint(1, Color3.fromHex("181818"));
+				NewColorSequenceKeypoint(0, Skin.TabTop);
+				NewColorSequenceKeypoint(1, Skin.TabBottom);
 			});
 		});
 		local function MakePiece(Name, Anchor, Pos, Sz, Color, ZIdx)
@@ -6389,27 +6416,27 @@ function Library:Window(Opts)
 				AnchorPoint            = Anchor;
 				Position               = Pos;
 				Size                   = Sz;
-				BackgroundColor3       = Color3.fromHex(Color);
+				BackgroundColor3       = Color;
 				BorderSizePixel        = 0;
 				BackgroundTransparency = 1;
 				ZIndex                 = ZIdx;
 			});
 		end;
-		local TopBlack    = MakePiece("TopBlack",    Vector2.new(0, 0), UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 0, 1), "000000", 4);
-		local TopGray     = MakePiece("TopGray",     Vector2.new(0, 0), UDim2.new(0, 0, 0, 1), UDim2.new(1, 0, 0, 1), "393939", 4);
-		local BottomBlack = MakePiece("BottomBlack", Vector2.new(0, 1), UDim2.new(0, 0, 1, 0), UDim2.new(1, 0, 0, 1), "000000", 4);
-		local BottomGray  = MakePiece("BottomGray",  Vector2.new(0, 1), UDim2.new(0, 0, 1, -1), UDim2.new(1, 0, 0, 1), "393939", 4);
-		local LeftBlack   = MakePiece("LeftBlack",   Vector2.new(0, 0), UDim2.new(0, 0, 0, 0), UDim2.new(0, 1, 1, 0), "000000", 3);
-		local LeftGray    = MakePiece("LeftGray",    Vector2.new(0, 0), UDim2.new(0, 1, 0, 1), UDim2.new(0, 1, 1, -2), "393939", 3);
-		local RightBlack  = MakePiece("RightBlack",  Vector2.new(1, 0), UDim2.new(1, 0, 0, 0), UDim2.new(0, 1, 1, 0), "000000", 3);
-		local RightGray   = MakePiece("RightGray",   Vector2.new(1, 0), UDim2.new(1, -1, 0, 1), UDim2.new(0, 1, 1, -2), "393939", 3);
+		local TopBlack    = MakePiece("TopBlack",    Vector2.new(0, 0), UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 0, 1), Skin.Outline, 4);
+		local TopGray     = MakePiece("TopGray",     Vector2.new(0, 0), UDim2.new(0, 0, 0, 1), UDim2.new(1, 0, 0, 1), Skin.InnerOutline, 4);
+		local BottomBlack = MakePiece("BottomBlack", Vector2.new(0, 1), UDim2.new(0, 0, 1, 0), UDim2.new(1, 0, 0, 1), Skin.Outline, 4);
+		local BottomGray  = MakePiece("BottomGray",  Vector2.new(0, 1), UDim2.new(0, 0, 1, -1), UDim2.new(1, 0, 0, 1), Skin.InnerOutline, 4);
+		local LeftBlack   = MakePiece("LeftBlack",   Vector2.new(0, 0), UDim2.new(0, 0, 0, 0), UDim2.new(0, 1, 1, 0), Skin.Outline, 3);
+		local LeftGray    = MakePiece("LeftGray",    Vector2.new(0, 0), UDim2.new(0, 1, 0, 1), UDim2.new(0, 1, 1, -2), Skin.InnerOutline, 3);
+		local RightBlack  = MakePiece("RightBlack",  Vector2.new(1, 0), UDim2.new(1, 0, 0, 0), UDim2.new(0, 1, 1, 0), Skin.Outline, 3);
+		local RightGray   = MakePiece("RightGray",   Vector2.new(1, 0), UDim2.new(1, -1, 0, 1), UDim2.new(0, 1, 1, -2), Skin.InnerOutline, 3);
 		local Separator = Library:CreateInstance("Frame", {
 			Name                   = "Separator";
 			Parent                 = Bg;
 			AnchorPoint            = Vector2.new(1, 0);
 			Position               = UDim2.new(1, 0, 0, 2);
 			Size                   = UDim2.new(0, 1, 1, -4);
-			BackgroundColor3       = Color3.fromHex("393939");
+			BackgroundColor3       = Skin.InnerOutline;
 			BorderSizePixel        = 0;
 			BackgroundTransparency = 1;
 			ZIndex                 = 2;
@@ -6422,7 +6449,7 @@ function Library:Window(Opts)
 			BorderSizePixel        = 0;
 			Text                   = TabName;
 			TextSize               = 12;
-			TextColor3             = Color3.fromHex("8C8F99");
+			TextColor3             = Skin.TabInactive;
 			TextXAlignment         = Enum.TextXAlignment.Center;
 			TextYAlignment         = Enum.TextYAlignment.Center;
 		});
@@ -6565,8 +6592,8 @@ function Library:Window(Opts)
 		if TabRef.PageRef then table.insert(TabRef.PageRef.Tabs, TabRef) end
 		local PageInfo = TweenInfo.new(0.22, Enum.EasingStyle.Quint, Enum.EasingDirection.Out);
 		local BgInfo   = TweenInfo.new(0.2,  Enum.EasingStyle.Quint, Enum.EasingDirection.Out);
-		local InactiveA, InactiveB = Color3.fromHex("1F1F1F"), Color3.fromHex("181818");
-		local ActiveA,   ActiveB   = Color3.fromHex("161616"), Color3.fromHex("151515");
+		local InactiveA, InactiveB = Skin.TabTop, Skin.TabBottom;
+		local ActiveA,   ActiveB   = Skin.SelectedTop, Skin.SelectedBottom;
 		local GradT      = TabRef.Active and 1 or 0;
 		local GradTarget = GradT;
 		local function ApplyGrad()
@@ -6633,7 +6660,7 @@ RegisterGradLerp(GradEntry)
 				}):Play();
 				GradTarget          = 1; GradEntry.Target = 1;
 				Bg.BackgroundColor3 = Color3.fromHex("FFFFFF");
-				Library:Tween(Lbl, BgInfo, { TextColor3 = Color3.fromHex("FFFFFF") }):Play();
+				Library:Tween(Lbl, BgInfo, { TextColor3 = Skin.TabActive }):Play();
 				TopGradient.Position = UDim2.new(0, 0, 0, 0);
 				TopGradient.Size     = UDim2.new(1, 0, 0, 1);
 			else
@@ -6650,7 +6677,7 @@ RegisterGradLerp(GradEntry)
 				}):Play();
 				GradTarget          = 0; GradEntry.Target = 0;
 				Bg.BackgroundColor3 = Color3.fromHex("FFFFFF");
-				Library:Tween(Lbl, BgInfo, { TextColor3 = Color3.fromHex("8C8F99") }):Play();
+				Library:Tween(Lbl, BgInfo, { TextColor3 = Skin.TabInactive }):Play();
 			end;
 		end;
 		function TabRef:Section(SecOpts)
@@ -6874,8 +6901,8 @@ function Library:KeybindList(Opts)
 		Parent   = Frame;
 		Rotation = 90;
 		Color    = NewColorSequence({
-			NewColorSequenceKeypoint(0, Color3.fromHex("1F1F1F"));
-			NewColorSequenceKeypoint(1, Color3.fromHex("141414"));
+			NewColorSequenceKeypoint(0, Skin.TabTop);
+			NewColorSequenceKeypoint(1, Skin.FooterTop);
 		});
 	});
 	local function Edge(Parent, Anchor, Pos, Sz, Color)
@@ -6884,12 +6911,12 @@ function Library:KeybindList(Opts)
 			AnchorPoint      = Anchor;
 			Position         = Pos;
 			Size             = Sz;
-			BackgroundColor3 = Color3.fromHex(Color);
+			BackgroundColor3 = Color;
 			BorderSizePixel  = 0;
 			ZIndex           = 5;
 		});
 	end;
-	Edge(Frame, Vector2.new(0, 0), UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 0, 1), "000000");
+	Edge(Frame, Vector2.new(0, 0), UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 0, 1), Skin.Outline);
 	local TopLine = self:CreateInstance("Frame", {
 		Name             = "TopLine";
 		Parent           = Frame;
@@ -6900,12 +6927,12 @@ function Library:KeybindList(Opts)
 		ZIndex           = 5;
 	});
 	Library:RegisterAccentGradient(self:CreateInstance("UIGradient", { Parent = TopLine; Rotation = 0 }));
-	Edge(Frame, Vector2.new(0, 1), UDim2.new(0, 0, 1, 0), UDim2.new(1, 0, 0, 1), "000000");
-	Edge(Frame, Vector2.new(0, 1), UDim2.new(0, 1, 1, -1), UDim2.new(1, -2, 0, 1), "393939");
-	Edge(Frame, Vector2.new(0, 0), UDim2.new(0, 0, 0, 0), UDim2.new(0, 1, 1, 0), "000000");
-	Edge(Frame, Vector2.new(0, 0), UDim2.new(0, 1, 0, 2), UDim2.new(0, 1, 1, -3), "393939");
-	Edge(Frame, Vector2.new(1, 0), UDim2.new(1, 0, 0, 0), UDim2.new(0, 1, 1, 0), "000000");
-	Edge(Frame, Vector2.new(1, 0), UDim2.new(1, -1, 0, 2), UDim2.new(0, 1, 1, -3), "393939");
+	Edge(Frame, Vector2.new(0, 1), UDim2.new(0, 0, 1, 0), UDim2.new(1, 0, 0, 1), Skin.Outline);
+	Edge(Frame, Vector2.new(0, 1), UDim2.new(0, 1, 1, -1), UDim2.new(1, -2, 0, 1), Skin.InnerOutline);
+	Edge(Frame, Vector2.new(0, 0), UDim2.new(0, 0, 0, 0), UDim2.new(0, 1, 1, 0), Skin.Outline);
+	Edge(Frame, Vector2.new(0, 0), UDim2.new(0, 1, 0, 2), UDim2.new(0, 1, 1, -3), Skin.InnerOutline);
+	Edge(Frame, Vector2.new(1, 0), UDim2.new(1, 0, 0, 0), UDim2.new(0, 1, 1, 0), Skin.Outline);
+	Edge(Frame, Vector2.new(1, 0), UDim2.new(1, -1, 0, 2), UDim2.new(0, 1, 1, -3), Skin.InnerOutline);
 	local Inner = self:CreateInstance("Frame", {
 		Name                   = "Inner";
 		Parent                 = Frame;
@@ -6937,7 +6964,7 @@ function Library:KeybindList(Opts)
 		Size                   = UDim2.new(1, -42, 1, 0);
 		BackgroundTransparency = 1;
 		Text                   = Title;
-		TextColor3             = Color3.fromHex("FFFFFF");
+		TextColor3             = Skin.Text;
 		TextSize               = 12;
 		TextTruncate           = Enum.TextTruncate.AtEnd;
 		TextXAlignment         = Enum.TextXAlignment.Left;
@@ -6955,12 +6982,12 @@ function Library:KeybindList(Opts)
 			BorderSizePixel        = 0;
 			AutoButtonColor        = false;
 			Text                   = Text;
-			TextColor3             = Color3.fromHex("8C8F99");
+			TextColor3             = Skin.TabInactive;
 			TextSize               = 13;
 		});
 		if ProggyCleanFont then Btn.FontFace = ProggyCleanFont end;
-		Btn.MouseEnter:Connect(function() Btn.TextColor3 = Color3.fromHex("FFFFFF") end);
-		Btn.MouseLeave:Connect(function() Btn.TextColor3 = Color3.fromHex("8C8F99") end);
+		Btn.MouseEnter:Connect(function() Btn.TextColor3 = Skin.Text end);
+		Btn.MouseLeave:Connect(function() Btn.TextColor3 = Skin.TabInactive end);
 		return Btn;
 	end;
 	local SettingsBtn = HeaderButton("Visibility", "...", -20);
@@ -6986,7 +7013,7 @@ function Library:KeybindList(Opts)
 		Size                   = UDim2.new(1, 0, 0, 14);
 		BackgroundTransparency = 1;
 		Text                   = tostring(Opts.EmptyText or "No keybinds");
-		TextColor3             = Color3.fromHex("686B73");
+		TextColor3             = Skin.Hint;
 		TextSize               = 12;
 		TextXAlignment         = Enum.TextXAlignment.Left;
 		Visible                = false;
@@ -6998,12 +7025,12 @@ function Library:KeybindList(Opts)
 		Parent           = Gui;
 		Size             = UDim2.new(0, Width + 35, 0, 0);
 		AutomaticSize    = Enum.AutomaticSize.Y;
-		BackgroundColor3 = Color3.fromHex("171717");
+		BackgroundColor3 = Skin.ContentBottom;
 		BorderSizePixel  = 0;
 		Visible          = false;
 		ZIndex           = 30;
 	});
-	self:CreateInstance("UIStroke", { Parent = SettingsFrame; Color = Color3.fromHex("393939"); Thickness = 1 });
+	self:CreateInstance("UIStroke", { Parent = SettingsFrame; Color = Skin.InnerOutline; Thickness = 1 });
 	local SettingsInner = self:CreateInstance("Frame", {
 		Parent                 = SettingsFrame;
 		Position               = UDim2.new(0, 8, 0, 5);
@@ -7023,14 +7050,14 @@ function Library:KeybindList(Opts)
 	});
 	local SettingsTitle = self:CreateInstance("TextLabel", {
 		Parent = SettingsHeader; Size = UDim2.new(1, -22, 1, 0); BackgroundTransparency = 1;
-		Text = "Visible Keybinds"; TextColor3 = Color3.fromHex("FFFFFF"); TextSize = 12;
+		Text = "Visible Keybinds"; TextColor3 = Skin.Text; TextSize = 12;
 		TextXAlignment = Enum.TextXAlignment.Left; ZIndex = 32;
 	});
 	if ProggyCleanFont then SettingsTitle.FontFace = ProggyCleanFont end;
 	local CloseSettings = self:CreateInstance("TextButton", {
 		Parent = SettingsHeader; AnchorPoint = Vector2.new(1, 0.5); Position = UDim2.new(1, 0, 0.5, 0);
 		Size = UDim2.fromOffset(18, 16); BackgroundTransparency = 1; AutoButtonColor = false;
-		Text = "x"; TextColor3 = Color3.fromHex("8C8F99"); TextSize = 13; ZIndex = 32;
+		Text = "x"; TextColor3 = Skin.TabInactive; TextSize = 13; ZIndex = 32;
 	});
 	if ProggyCleanFont then CloseSettings.FontFace = ProggyCleanFont end;
 	local SettingsEntries = self:CreateInstance("Frame", {
@@ -7070,10 +7097,10 @@ function Library:KeybindList(Opts)
 	local function CreateCheckbox(Parent, Checked, Z)
 		local Box = self:CreateInstance("Frame", {
 			Parent = Parent; AnchorPoint = Vector2.new(0, 0.5); Position = UDim2.new(0, 0, 0.5, 0);
-			Size = UDim2.fromOffset(11, 11); BackgroundColor3 = Color3.fromHex("050505");
+			Size = UDim2.fromOffset(11, 11); BackgroundColor3 = Skin.Outline;
 			BorderSizePixel = 0; ZIndex = Z or 1;
 		});
-		self:CreateInstance("UIStroke", { Parent = Box; Color = Color3.fromHex("393939"); Thickness = 1 });
+		self:CreateInstance("UIStroke", { Parent = Box; Color = Skin.InnerOutline; Thickness = 1 });
 		local Fill = self:CreateInstance("Frame", {
 			Parent = Box; AnchorPoint = Vector2.new(0.5, 0.5); Position = UDim2.new(0.5, 0, 0.5, 0);
 			Size = Checked and UDim2.new(1, -4, 1, -4) or UDim2.fromOffset(0, 0);
@@ -7108,7 +7135,7 @@ function Library:KeybindList(Opts)
 				local Box, Fill = CreateCheckbox(Row, false, 31);
 				local Lbl = self:CreateInstance("TextLabel", {
 					Parent = Row; Position = UDim2.new(0, 17, 0, 0); Size = UDim2.new(1, -17, 1, 0);
-					BackgroundTransparency = 1; TextColor3 = Color3.fromHex("FFFFFF");
+					BackgroundTransparency = 1; TextColor3 = Skin.Text;
 					TextSize = 12; TextTruncate = Enum.TextTruncate.AtEnd; TextXAlignment = Enum.TextXAlignment.Left; ZIndex = 32;
 				});
 				if ProggyCleanFont then Lbl.FontFace = ProggyCleanFont end;
@@ -7182,7 +7209,7 @@ function Library:KeybindList(Opts)
 				end;
 				Data.Row.LayoutOrder = I;
 				Data.Label.Text = string.format("[%s] %s (%s)", KeyName(Key), tostring(Entry.Name or "?"), ModeTitle(Mode));
-				Data.Label.TextColor3 = State and Color3.fromHex("FFFFFF") or Color3.fromHex("BFC4CC");
+				Data.Label.TextColor3 = State and Skin.Text or Skin.Secondary;
 				Data.Label.TextTransparency = (State or Mode == "always") and 0 or 0.45;
 				if Data.Fill then
 					Data.Fill.Size = State and UDim2.new(1, -4, 1, -4) or UDim2.fromOffset(0, 0);
@@ -7321,7 +7348,7 @@ end;
 function Library:Watermark(Opts)
 	if typeof(Opts) == "string" or typeof(Opts) == "number" then Opts = { Text = tostring(Opts) } end;
 	Opts = typeof(Opts) == "table" and Opts or {};
-	local Text = tostring(Opts.Text or Opts.Title or "XoneScriptK");
+	local Text = tostring(Opts.Text or Opts.Title or Library.Name);
 	local Height = math.clamp(tonumber(Opts.Height) or 24, 20, 200);
 	local Position = typeof(Opts.Position) == "UDim2" and Opts.Position or UDim2.fromOffset(10, 110);
 	local AnchorPoint = typeof(Opts.AnchorPoint) == "Vector2" and Opts.AnchorPoint or Vector2.zero;
@@ -7339,7 +7366,7 @@ function Library:Watermark(Opts)
 		Position         = Position;
 		Size             = UDim2.new(0, 0, 0, Height);
 		AutomaticSize    = Enum.AutomaticSize.X;
-		BackgroundColor3 = Color3.fromHex("000000");
+		BackgroundColor3 = Skin.Outline;
 		BorderSizePixel  = 0;
 	});
 	self:CreateInstance("UIPadding", {
@@ -7348,7 +7375,7 @@ function Library:Watermark(Opts)
 	});
 	local Gray = self:CreateInstance("Frame", {
 		Name = "Gray"; Parent = Frame; Size = UDim2.new(0, 0, 1, 0);
-		AutomaticSize = Enum.AutomaticSize.X; BackgroundColor3 = Color3.fromHex("393939"); BorderSizePixel = 0;
+		AutomaticSize = Enum.AutomaticSize.X; BackgroundColor3 = Skin.InnerOutline; BorderSizePixel = 0;
 	});
 	self:CreateInstance("UIPadding", {
 		Parent = Gray; PaddingLeft = UDim.new(0, 1); PaddingRight = UDim.new(0, 1);
@@ -7370,8 +7397,8 @@ function Library:Watermark(Opts)
 	});
 	self:CreateInstance("UIGradient", {
 		Parent = Inside; Rotation = 90; Color = NewColorSequence({
-			NewColorSequenceKeypoint(0, Color3.fromHex("1F1F1F"));
-			NewColorSequenceKeypoint(1, Color3.fromHex("181818"));
+			NewColorSequenceKeypoint(0, Skin.TabTop);
+			NewColorSequenceKeypoint(1, Skin.TabBottom);
 		});
 	});
 	local InsidePadding = self:CreateInstance("UIPadding", {
@@ -7388,7 +7415,7 @@ function Library:Watermark(Opts)
 	local Lbl = self:CreateInstance("TextLabel", {
 		Name = "Label"; Parent = Inside; Size = UDim2.new(0, 0, 1, 0);
 		AutomaticSize = Enum.AutomaticSize.X; BackgroundTransparency = 1; Text = Text;
-		TextColor3 = typeof(Opts.TextColor) == "Color3" and Opts.TextColor or Color3.fromHex("FFFFFF");
+		TextColor3 = typeof(Opts.TextColor) == "Color3" and Opts.TextColor or Skin.Text;
 		TextSize = 12; TextXAlignment = Enum.TextXAlignment.Left; TextYAlignment = Enum.TextYAlignment.Center;
 		LayoutOrder = 2;
 	});
@@ -7581,7 +7608,7 @@ function Library:Notify(Text, Time, Color)
         Position          = UDim2.new(0, SlideX, 0, 0);
         Size              = UDim2.new(0, 0, 0, 0);
         AutomaticSize     = Enum.AutomaticSize.XY;
-        BackgroundColor3  = Color3.fromHex("000000");
+        BackgroundColor3  = Skin.Outline;
         BorderSizePixel   = 0;
         GroupTransparency = 1;
     });
@@ -7594,7 +7621,7 @@ function Library:Notify(Text, Time, Color)
         Parent           = Outer;
         Position         = UDim2.new(0, 1, 0, 1);
         Size             = UDim2.new(1, -2, 1, 0);
-        BackgroundColor3 = Color3.fromHex("393939");
+        BackgroundColor3 = Skin.InnerOutline;
         BorderSizePixel  = 0;
     });
     self:CreateInstance("UIPadding", {
@@ -7613,8 +7640,8 @@ function Library:Notify(Text, Time, Color)
         Parent   = Background;
         Rotation = 90;
         Color    = NewColorSequence({
-            NewColorSequenceKeypoint(0, Color3.fromHex("262626"));
-            NewColorSequenceKeypoint(1, Color3.fromHex("191919"));
+            NewColorSequenceKeypoint(0, Skin.Notification);
+            NewColorSequenceKeypoint(1, Skin.Overlay);
         });
     });
     local Title = self:CreateInstance("TextLabel", {
@@ -7626,7 +7653,7 @@ function Library:Notify(Text, Time, Color)
         BackgroundTransparency = 1;
         BorderSizePixel        = 0;
         Text                   = Text;
-        TextColor3             = Color3.fromHex("A0A0A0");
+        TextColor3             = Skin.Secondary;
         TextSize               = 12;
         TextXAlignment         = Enum.TextXAlignment.Left;
         TextYAlignment         = Enum.TextYAlignment.Top;
@@ -7635,7 +7662,7 @@ function Library:Notify(Text, Time, Color)
     if ProggyCleanFont then Title.FontFace = ProggyCleanFont end;
     self:CreateInstance("UIStroke", {
         Parent          = Title;
-        Color           = Color3.fromHex("000000");
+        Color           = Skin.Outline;
         Thickness       = 1;
         ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual;
         LineJoinMode    = Enum.LineJoinMode.Miter;
@@ -7735,13 +7762,13 @@ function Library:Playerlist(Opts)
 		Parent   = Outer;
 		Rotation = 90;
 		Color    = NewColorSequence({
-			NewColorSequenceKeypoint(0, Color3.fromHex("212121"));
-			NewColorSequenceKeypoint(1, Color3.fromHex("1A1A1A"));
+			NewColorSequenceKeypoint(0, Skin.Top);
+			NewColorSequenceKeypoint(1, Skin.Bottom);
 		});
 	});
 	self:CreateInstance("UIStroke", {
 		Parent          = Outer;
-		Color           = Color3.fromHex("000000");
+		Color           = Skin.Outline;
 		Thickness       = 1;
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border;
 		LineJoinMode    = Enum.LineJoinMode.Miter;
@@ -7755,7 +7782,7 @@ function Library:Playerlist(Opts)
 	});
 	self:CreateInstance("UIStroke", {
 		Parent          = InnerOutline;
-		Color           = Color3.fromHex("393939");
+		Color           = Skin.InnerOutline;
 		Thickness       = 1;
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border;
 		LineJoinMode    = Enum.LineJoinMode.Miter;
@@ -7777,7 +7804,7 @@ function Library:Playerlist(Opts)
 		Size                   = UDim2.new(0, 200, 0, 18);
 		BackgroundTransparency = 1;
 		Text                   = Title;
-		TextColor3             = Color3.fromHex("FFFFFF");
+		TextColor3             = Skin.Text;
 		TextSize               = 12;
 		TextXAlignment         = Enum.TextXAlignment.Left;
 		TextYAlignment         = Enum.TextYAlignment.Center;
@@ -7794,8 +7821,8 @@ function Library:Playerlist(Opts)
 		Parent   = Content;
 		Rotation = 90;
 		Color    = NewColorSequence({
-			NewColorSequenceKeypoint(0, Color3.fromHex("161616"));
-			NewColorSequenceKeypoint(1, Color3.fromHex("101010"));
+			NewColorSequenceKeypoint(0, Skin.ContentTop);
+			NewColorSequenceKeypoint(1, Skin.ContentBottom);
 		});
 	});
 	local function ContentEdge(Anchor, Pos, Sz, Color)
@@ -7804,30 +7831,30 @@ function Library:Playerlist(Opts)
 			AnchorPoint      = Anchor;
 			Position         = Pos;
 			Size             = Sz;
-			BackgroundColor3 = Color3.fromHex(Color);
+			BackgroundColor3 = Color;
 			BorderSizePixel  = 0;
 			ZIndex           = 10;
 		});
 	end;
-	ContentEdge(Vector2.new(0,0), UDim2.new(0,0,0,0),   UDim2.new(0,1,1,0),   "000000");
-	ContentEdge(Vector2.new(0,0), UDim2.new(0,1,0,1),   UDim2.new(0,1,1,-2),  "393939");
-	ContentEdge(Vector2.new(1,0), UDim2.new(1,0,0,0),   UDim2.new(0,1,1,0),   "000000");
-	ContentEdge(Vector2.new(1,0), UDim2.new(1,-1,0,1),  UDim2.new(0,1,1,-2),  "393939");
-	ContentEdge(Vector2.new(0,1), UDim2.new(0,0,1,0),   UDim2.new(1,0,0,1),   "000000");
-	ContentEdge(Vector2.new(0,1), UDim2.new(0,1,1,-1),  UDim2.new(1,-2,0,1),  "393939");
+	ContentEdge(Vector2.new(0,0), UDim2.new(0,0,0,0),   UDim2.new(0,1,1,0),   Skin.Outline);
+	ContentEdge(Vector2.new(0,0), UDim2.new(0,1,0,1),   UDim2.new(0,1,1,-2),  Skin.InnerOutline);
+	ContentEdge(Vector2.new(1,0), UDim2.new(1,0,0,0),   UDim2.new(0,1,1,0),   Skin.Outline);
+	ContentEdge(Vector2.new(1,0), UDim2.new(1,-1,0,1),  UDim2.new(0,1,1,-2),  Skin.InnerOutline);
+	ContentEdge(Vector2.new(0,1), UDim2.new(0,0,1,0),   UDim2.new(1,0,0,1),   Skin.Outline);
+	ContentEdge(Vector2.new(0,1), UDim2.new(0,1,1,-1),  UDim2.new(1,-2,0,1),  Skin.InnerOutline);
 	local SearchBox = self:CreateInstance("Frame", {
 		Parent           = Outer;
 		AnchorPoint      = Vector2.new(0, 1);
 		Position         = UDim2.new(0, 5, 1, -5);
 		Size             = UDim2.new(1, -10, 0, 21);
-		BackgroundColor3 = Color3.fromHex("000000");
+		BackgroundColor3 = Skin.Outline;
 		BorderSizePixel  = 0;
 	});
 	self:CreateInstance("Frame", {
 		Parent           = SearchBox;
 		Position         = UDim2.new(0, 1, 0, 1);
 		Size             = UDim2.new(1, -2, 1, -2);
-		BackgroundColor3 = Color3.fromHex("393939");
+		BackgroundColor3 = Skin.InnerOutline;
 		BorderSizePixel  = 0;
 	});
 	local SearchBoxInside = self:CreateInstance("Frame", {
@@ -7841,8 +7868,8 @@ function Library:Playerlist(Opts)
 		Parent   = SearchBoxInside;
 		Rotation = 90;
 		Color    = NewColorSequence({
-			NewColorSequenceKeypoint(0, Color3.fromHex("1B1B1B"));
-			NewColorSequenceKeypoint(1, Color3.fromHex("121212"));
+			NewColorSequenceKeypoint(0, Skin.ControlTop);
+			NewColorSequenceKeypoint(1, Skin.ControlBottom);
 		});
 	});
 	local SearchInput = self:CreateInstance("TextBox", {
@@ -7854,8 +7881,8 @@ function Library:Playerlist(Opts)
 		ClearTextOnFocus  = false;
 		Text              = "";
 		PlaceholderText   = "Type here...";
-		PlaceholderColor3 = Color3.fromHex("5E626B");
-		TextColor3        = Color3.fromHex("FFFFFF");
+		PlaceholderColor3 = Skin.Hint;
+		TextColor3        = Skin.Text;
 		TextSize          = 12;
 		TextXAlignment    = Enum.TextXAlignment.Left;
 		TextYAlignment    = Enum.TextYAlignment.Center;
@@ -7944,7 +7971,7 @@ function Library:Playerlist(Opts)
 		if Player == LP then return Library.Accent end;
 		if State == "Friendly" then return Color3.fromRGB(0, 200, 0) end;
 		if State == "Priority" then return Color3.fromRGB(210, 0, 0) end;
-		return Color3.fromHex("A0A0A0");
+		return Skin.Secondary;
 	end;
 	local function GetStateText(Player, State)
 		if Player == LP then return "LocalPlayer" end;
@@ -7968,7 +7995,7 @@ function Library:Playerlist(Opts)
 			Name             = "Row_" .. Player.Name;
 			Parent           = PlayerListScroll;
 			Size             = UDim2.new(1, 0, 0, 20);
-			BackgroundColor3 = Color3.fromHex("1E1E1E");
+			BackgroundColor3 = Skin.Raised;
 			BackgroundTransparency = 1;
 			BorderSizePixel  = 0;
 			LayoutOrder      = Idx;
@@ -7978,7 +8005,7 @@ function Library:Playerlist(Opts)
 			AnchorPoint      = Vector2.new(0, 1);
 			Position         = UDim2.new(0, 0, 1, 0);
 			Size             = UDim2.new(1, 0, 0, 1);
-			BackgroundColor3 = Color3.fromHex("222222");
+			BackgroundColor3 = Skin.SelectedBottom;
 			BorderSizePixel  = 0;
 			ZIndex           = 2;
 		});
@@ -7998,7 +8025,7 @@ function Library:Playerlist(Opts)
 			Size                   = UDim2.new(0.45, 0, 1, 0);
 			BackgroundTransparency = 1;
 			Text                   = Player.Name;
-			TextColor3             = Color3.fromHex("FFFFFF");
+			TextColor3             = Skin.Text;
 			TextSize               = 12;
 			TextXAlignment         = Enum.TextXAlignment.Left;
 			TextYAlignment         = Enum.TextYAlignment.Center;
@@ -8014,7 +8041,7 @@ function Library:Playerlist(Opts)
 			Size                   = UDim2.new(0.10, 0, 1, 0);
 			BackgroundTransparency = 1;
 			Text                   = "";
-			TextColor3             = Color3.fromHex("FFFFFF");
+			TextColor3             = Skin.Text;
 			TextSize               = 12;
 			TextXAlignment         = Enum.TextXAlignment.Left;
 			TextYAlignment         = Enum.TextYAlignment.Center;
@@ -8213,7 +8240,7 @@ ApplySettingsContents = function(self)
 			Name = "UI Scale"; Flag = "MobileUIScale";
 			Min = 50; Max = 300; Step = 5; Decimals = 0; Suffix = "%";
 			Default = math.clamp(math.floor((Library._UIScaleValue or 1) * 100 + 0.5), 50, 300);
-			Tooltip = "Scales the whole menu (LinoriaLib SetDPIScale equivalent); default 100% = native size, same as LinoriaLib";
+			Tooltip = "Scale the Nolsaken menu. The default size is 100%.";
 			Callback = function(V) Library:SetDPIScale(V) end;
 		});
 		SecMenu:Button({
@@ -8297,7 +8324,7 @@ ApplySettingsContents = function(self)
 				Acc = 0;
 				local Opts = Library.Flags.WatermarkOpts or {};
 				local Parts = {};
-				if Opts.Title              then table.insert(Parts, "XoneScriptK") end;
+				if Opts.Title              then table.insert(Parts, Library.Name) end;
 				if Opts.Fps                then table.insert(Parts, Fps .. " fps") end;
 				if Opts.Ping and LP        then table.insert(Parts, math.round(LP:GetNetworkPing() * 1000) .. " ms") end;
 				if Opts["Game Name"]       then table.insert(Parts, GameName) end;
@@ -8410,18 +8437,18 @@ function Library:_BuildPreview(Parent, Opts)
 		FillColorMid   = { Color = Color3.fromRGB(255, 255, 255), Alpha = 0.5 };
 		Skeleton       = false;
 		Chams          = false;
-		ChamsColor     = { Color = Color3.fromRGB(59, 144, 204), Alpha = 0.4 };
+		ChamsColor     = { Color = Skin.Accent, Alpha = 0.4 };
 	};
 	local Container = Library:CreateInstance("Frame", {
 		Name             = "Preview";
 		Parent           = Parent;
 		Size             = Opts.Size or UDim2.new(1, 0, 0, Height);
-		BackgroundColor3 = Color3.fromHex("000000");
+		BackgroundColor3 = Skin.Outline;
 		BorderSizePixel  = 0;
 	});
 	local BoxGray = Library:CreateInstance("Frame", {
 		Parent = Container; Position = UDim2.new(0, 1, 0, 1);
-		Size = UDim2.new(1, -2, 1, -2); BackgroundColor3 = Color3.fromHex("393939"); BorderSizePixel = 0;
+		Size = UDim2.new(1, -2, 1, -2); BackgroundColor3 = Skin.InnerOutline; BorderSizePixel = 0;
 	});
 	local BoxInside = Library:CreateInstance("Frame", {
 		Parent = BoxGray; Position = UDim2.new(0, 1, 0, 1);
@@ -8430,8 +8457,8 @@ function Library:_BuildPreview(Parent, Opts)
 	Library:CreateInstance("UIGradient", {
 		Parent = BoxInside; Rotation = 90;
 		Color = NewColorSequence({
-			NewColorSequenceKeypoint(0, Color3.fromHex("161616"));
-			NewColorSequenceKeypoint(1, Color3.fromHex("101010"));
+			NewColorSequenceKeypoint(0, Skin.ContentTop);
+			NewColorSequenceKeypoint(1, Skin.ContentBottom);
 		});
 	});
 	local Area = Library:CreateInstance("TextButton", {
@@ -8459,7 +8486,7 @@ function Library:_BuildPreview(Parent, Opts)
 		AnchorPoint            = Vector2.new(0.5, 0.5);
 		Position               = UDim2.new(0.5, 0, 0.5, 0);
 		Size                   = UDim2.new(0, Height, 0, Height);
-		BackgroundColor3       = Color3.fromRGB(59, 144, 204);
+		BackgroundColor3       = Skin.Accent;
 		BackgroundTransparency = 0.6;
 		BorderSizePixel        = 0;
 		Visible                = false;
@@ -8488,7 +8515,7 @@ function Library:_BuildPreview(Parent, Opts)
 	local BoxOutline = Library:CreateInstance("UIStroke", {
 		Parent       = Esp;
 		Thickness    = 3;
-		Color        = Color3.fromHex("000000");
+		Color        = Skin.Outline;
 		LineJoinMode = Enum.LineJoinMode.Miter;
 		Transparency = 0.5;
 		Enabled      = false;
@@ -8948,7 +8975,7 @@ function Library:_BuildPreview(Parent, Opts)
 		local chams = cfg.Chams or {};
 		Settings.Chams = chams.Enabled == true;
 		local mc = chams.MeshChams or {};
-		Settings.ChamsColor = { Color = mc.FillColor or Color3.fromRGB(59, 144, 204), Alpha = 1 - (mc.FillTransparency or 0.6) };
+		Settings.ChamsColor = { Color = mc.FillColor or Skin.Accent, Alpha = 1 - (mc.FillTransparency or 0.6) };
 		Render();
 	end;
 	function Obj:ViewModel(M) ViewModel(M) end;
@@ -8995,13 +9022,13 @@ function Library:PreviewWindow(Opts)
 		Parent   = Outer;
 		Rotation = 90;
 		Color    = NewColorSequence({
-			NewColorSequenceKeypoint(0, Color3.fromHex("212121"));
-			NewColorSequenceKeypoint(1, Color3.fromHex("1A1A1A"));
+			NewColorSequenceKeypoint(0, Skin.Top);
+			NewColorSequenceKeypoint(1, Skin.Bottom);
 		});
 	});
 	self:CreateInstance("UIStroke", {
 		Parent          = Outer;
-		Color           = Color3.fromHex("000000");
+		Color           = Skin.Outline;
 		Thickness       = 1;
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border;
 		LineJoinMode    = Enum.LineJoinMode.Miter;
@@ -9015,7 +9042,7 @@ function Library:PreviewWindow(Opts)
 	});
 	self:CreateInstance("UIStroke", {
 		Parent          = InnerOutline;
-		Color           = Color3.fromHex("393939");
+		Color           = Skin.InnerOutline;
 		Thickness       = 1;
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border;
 		LineJoinMode    = Enum.LineJoinMode.Miter;
@@ -9037,7 +9064,7 @@ function Library:PreviewWindow(Opts)
 		Size                   = UDim2.new(0, 200, 0, 18);
 		BackgroundTransparency = 1;
 		Text                   = Title;
-		TextColor3             = Color3.fromHex("FFFFFF");
+		TextColor3             = Skin.Text;
 		TextSize               = 12;
 		TextXAlignment         = Enum.TextXAlignment.Left;
 		TextYAlignment         = Enum.TextYAlignment.Center;
@@ -9136,7 +9163,7 @@ function Library:LogWindow(Opts)
 	local Width  = tonumber(Opts.Width) or 240;
 	local Height = tonumber(Opts.Height) or 200;
 	local LogColors = {
-		[0] = Color3.fromHex("A0A0A0");
+		[0] = Skin.Secondary;
 		[1] = Color3.fromHex("5B9BD5");
 		[2] = Color3.fromHex("E6A817");
 		[3] = Color3.fromHex("D94F4F");
@@ -9172,13 +9199,13 @@ function Library:LogWindow(Opts)
 		Parent   = Outer;
 		Rotation = 90;
 		Color    = NewColorSequence({
-			NewColorSequenceKeypoint(0, Color3.fromHex("212121"));
-			NewColorSequenceKeypoint(1, Color3.fromHex("1A1A1A"));
+			NewColorSequenceKeypoint(0, Skin.Top);
+			NewColorSequenceKeypoint(1, Skin.Bottom);
 		});
 	});
 	self:CreateInstance("UIStroke", {
 		Parent          = Outer;
-		Color           = Color3.fromHex("000000");
+		Color           = Skin.Outline;
 		Thickness       = 1;
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border;
 		LineJoinMode    = Enum.LineJoinMode.Miter;
@@ -9192,7 +9219,7 @@ function Library:LogWindow(Opts)
 	});
 	self:CreateInstance("UIStroke", {
 		Parent          = InnerOutline;
-		Color           = Color3.fromHex("393939");
+		Color           = Skin.InnerOutline;
 		Thickness       = 1;
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border;
 		LineJoinMode    = Enum.LineJoinMode.Miter;
@@ -9214,7 +9241,7 @@ function Library:LogWindow(Opts)
 		Size                   = UDim2.new(0, 200, 0, 18);
 		BackgroundTransparency = 1;
 		Text                   = Title;
-		TextColor3             = Color3.fromHex("FFFFFF");
+		TextColor3             = Skin.Text;
 		TextSize               = 12;
 		TextXAlignment         = Enum.TextXAlignment.Left;
 		TextYAlignment         = Enum.TextYAlignment.Center;
@@ -9231,8 +9258,8 @@ function Library:LogWindow(Opts)
 		Parent   = Content;
 		Rotation = 90;
 		Color    = NewColorSequence({
-			NewColorSequenceKeypoint(0, Color3.fromHex("161616"));
-			NewColorSequenceKeypoint(1, Color3.fromHex("101010"));
+			NewColorSequenceKeypoint(0, Skin.ContentTop);
+			NewColorSequenceKeypoint(1, Skin.ContentBottom);
 		});
 	});
 	local function ContentEdge(Anchor, Pos, Sz, Color)
@@ -9241,17 +9268,17 @@ function Library:LogWindow(Opts)
 			AnchorPoint      = Anchor;
 			Position         = Pos;
 			Size             = Sz;
-			BackgroundColor3 = Color3.fromHex(Color);
+			BackgroundColor3 = Color;
 			BorderSizePixel  = 0;
 			ZIndex           = 10;
 		});
 	end;
-	ContentEdge(Vector2.new(0,0), UDim2.new(0,0,0,0),   UDim2.new(0,1,1,0),   "000000");
-	ContentEdge(Vector2.new(0,0), UDim2.new(0,1,0,1),   UDim2.new(0,1,1,-2),  "393939");
-	ContentEdge(Vector2.new(1,0), UDim2.new(1,0,0,0),   UDim2.new(0,1,1,0),   "000000");
-	ContentEdge(Vector2.new(1,0), UDim2.new(1,-1,0,1),  UDim2.new(0,1,1,-2),  "393939");
-	ContentEdge(Vector2.new(0,1), UDim2.new(0,0,1,0),   UDim2.new(1,0,0,1),   "000000");
-	ContentEdge(Vector2.new(0,1), UDim2.new(0,1,1,-1),  UDim2.new(1,-2,0,1),  "393939");
+	ContentEdge(Vector2.new(0,0), UDim2.new(0,0,0,0),   UDim2.new(0,1,1,0),   Skin.Outline);
+	ContentEdge(Vector2.new(0,0), UDim2.new(0,1,0,1),   UDim2.new(0,1,1,-2),  Skin.InnerOutline);
+	ContentEdge(Vector2.new(1,0), UDim2.new(1,0,0,0),   UDim2.new(0,1,1,0),   Skin.Outline);
+	ContentEdge(Vector2.new(1,0), UDim2.new(1,-1,0,1),  UDim2.new(0,1,1,-2),  Skin.InnerOutline);
+	ContentEdge(Vector2.new(0,1), UDim2.new(0,0,1,0),   UDim2.new(1,0,0,1),   Skin.Outline);
+	ContentEdge(Vector2.new(0,1), UDim2.new(0,1,1,-1),  UDim2.new(1,-2,0,1),  Skin.InnerOutline);
 	local LogScroll = self:CreateInstance("ScrollingFrame", {
 		Parent               = Content;
 		Position             = UDim2.new(0, 2, 0, 2);
@@ -9284,14 +9311,14 @@ function Library:LogWindow(Opts)
 		AnchorPoint      = Vector2.new(0, 1);
 		Position         = UDim2.new(0, 5, 1, -5);
 		Size             = UDim2.new(1, -10, 0, 21);
-		BackgroundColor3 = Color3.fromHex("000000");
+		BackgroundColor3 = Skin.Outline;
 		BorderSizePixel  = 0;
 	});
 	self:CreateInstance("Frame", {
 		Parent           = ClearBtn;
 		Position         = UDim2.new(0, 1, 0, 1);
 		Size             = UDim2.new(1, -2, 1, -2);
-		BackgroundColor3 = Color3.fromHex("393939");
+		BackgroundColor3 = Skin.InnerOutline;
 		BorderSizePixel  = 0;
 	});
 	local ClearInside = self:CreateInstance("Frame", {
@@ -9305,8 +9332,8 @@ function Library:LogWindow(Opts)
 		Parent   = ClearInside;
 		Rotation = 90;
 		Color    = NewColorSequence({
-			NewColorSequenceKeypoint(0, Color3.fromHex("1B1B1B"));
-			NewColorSequenceKeypoint(1, Color3.fromHex("121212"));
+			NewColorSequenceKeypoint(0, Skin.ControlTop);
+			NewColorSequenceKeypoint(1, Skin.ControlBottom);
 		});
 	});
 	local ClearBtnClick = self:CreateInstance("TextButton", {
@@ -9316,7 +9343,7 @@ function Library:LogWindow(Opts)
 		BorderSizePixel        = 0;
 		AutoButtonColor        = false;
 		Text                   = "Clear Output";
-		TextColor3             = Color3.fromHex("A0A0A0");
+		TextColor3             = Skin.Secondary;
 		TextSize               = 12;
 		TextXAlignment         = Enum.TextXAlignment.Center;
 		TextYAlignment         = Enum.TextYAlignment.Center;
@@ -9345,14 +9372,14 @@ function Library:LogWindow(Opts)
 			BackgroundTransparency = 1;
 			RichText               = true;
 			Text                   = string.format(
-				'<font color="#5E626B">[%s]</font> <font color="%s">[%s]</font> <font color="%s">%s</font>',
+				'<font color="#A796C1">[%s]</font> <font color="%s">[%s]</font> <font color="%s">%s</font>',
 				TimeStr,
 				"#" .. Color:ToHex(),
 				Label,
 				"#" .. Color:ToHex(),
 				tostring(Message)
 			);
-			TextColor3             = Color3.fromHex("FFFFFF");
+			TextColor3             = Skin.Text;
 			TextSize               = 12;
 			TextXAlignment         = Enum.TextXAlignment.Left;
 			TextYAlignment         = Enum.TextYAlignment.Top;
@@ -9371,7 +9398,7 @@ function Library:LogWindow(Opts)
 		local ClickIn = TweenInfo.new(0.1, Enum.EasingStyle.Quad);
 		TweenService:Create(ClearBtnClick, ClickIn, { TextColor3 = Library.Accent }):Play();
 		task.delay(0.18, function()
-			TweenService:Create(ClearBtnClick, ClickIn, { TextColor3 = Color3.fromHex("A0A0A0") }):Play();
+			TweenService:Create(ClearBtnClick, ClickIn, { TextColor3 = Skin.Secondary }):Play();
 		end);
 	end);
 	getgenv().log = function(Level, Message)
@@ -9467,7 +9494,7 @@ local function MakeIcon(Label, Order, Callback)
         Size                   = UDim2.new(1, 0, 1, 0);
         BackgroundTransparency = 1;
         Text                   = Label;
-        TextColor3             = Color3.fromHex("8C8F99");
+        TextColor3             = Skin.TabInactive;
         TextSize               = 12;
         TextXAlignment         = Enum.TextXAlignment.Center;
         TextYAlignment         = Enum.TextYAlignment.Center;
@@ -9475,7 +9502,7 @@ local function MakeIcon(Label, Order, Callback)
     if ProggyCleanFont then Lbl.FontFace = ProggyCleanFont end;
     local Stroke = self:CreateInstance("UIStroke", {
         Parent          = Btn;
-        Color           = Color3.fromHex("4D4D4D");
+        Color           = Skin.InnerOutline;
         Thickness       = 1;
         Transparency    = 0.7;
         ApplyStrokeMode = Enum.ApplyStrokeMode.Border;
@@ -9484,13 +9511,13 @@ local function MakeIcon(Label, Order, Callback)
     local HoverInfo = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out);
     Btn.MouseEnter:Connect(function()
         if not Active then
-            Library:Tween(Lbl, HoverInfo, { TextColor3 = Color3.fromHex("FFFFFF") }):Play();
+            Library:Tween(Lbl, HoverInfo, { TextColor3 = Skin.Text }):Play();
             Library:Tween(Stroke, HoverInfo, { Transparency = 0.2 }):Play();
         end;
     end);
     Btn.MouseLeave:Connect(function()
         if not Active then
-            Library:Tween(Lbl, HoverInfo, { TextColor3 = Color3.fromHex("8C8F99") }):Play();
+            Library:Tween(Lbl, HoverInfo, { TextColor3 = Skin.TabInactive }):Play();
             Library:Tween(Stroke, HoverInfo, { Transparency = 0.7 }):Play();
         end;
     end);
@@ -9498,7 +9525,7 @@ local function MakeIcon(Label, Order, Callback)
     function IconRef:SetActive(State)
         self.Active = State;
         Active = State;
-        local Target = State and Library.Accent or Color3.fromHex("8C8F99");
+        local Target = State and Library.Accent or Skin.TabInactive;
         Library:Tween(Lbl, HoverInfo, { TextColor3 = Target }):Play();
         Library:Tween(Stroke, HoverInfo, { Transparency = State and 0.2 or 0.7 }):Play();
     end;
@@ -9624,13 +9651,13 @@ local Outer = self:CreateInstance("Frame", {
 		Parent   = Outer;
 		Rotation = 90;
 		Color    = NewColorSequence({
-			NewColorSequenceKeypoint(0, Color3.fromHex("212121"));
-			NewColorSequenceKeypoint(1, Color3.fromHex("1A1A1A"));
+			NewColorSequenceKeypoint(0, Skin.Top);
+			NewColorSequenceKeypoint(1, Skin.Bottom);
 		});
 	});
 	self:CreateInstance("UIStroke", {
 		Parent          = Outer;
-		Color           = Color3.fromHex("000000");
+		Color           = Skin.Outline;
 		Thickness       = 1;
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border;
 		LineJoinMode    = Enum.LineJoinMode.Miter;
@@ -9645,7 +9672,7 @@ local Outer = self:CreateInstance("Frame", {
 	});
 	self:CreateInstance("UIStroke", {
 		Parent          = InnerOutline;
-		Color           = Color3.fromHex("393939");
+		Color           = Skin.InnerOutline;
 		Thickness       = 1;
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border;
 		LineJoinMode    = Enum.LineJoinMode.Miter;
@@ -9669,7 +9696,7 @@ local Outer = self:CreateInstance("Frame", {
 		Size                   = UDim2.new(1, -12, 0, 12);
 		BackgroundTransparency = 1;
 		Text                   = Title;
-		TextColor3             = Color3.fromHex("8C8F99");
+		TextColor3             = Skin.TabInactive;
 		TextSize               = 12;
 		TextXAlignment         = Enum.TextXAlignment.Left;
 		TextYAlignment         = Enum.TextYAlignment.Center;
@@ -9687,8 +9714,8 @@ local Outer = self:CreateInstance("Frame", {
 		Parent   = Content;
 		Rotation = 90;
 		Color    = NewColorSequence({
-			NewColorSequenceKeypoint(0, Color3.fromHex("161616"));
-			NewColorSequenceKeypoint(1, Color3.fromHex("101010"));
+			NewColorSequenceKeypoint(0, Skin.ContentTop);
+			NewColorSequenceKeypoint(1, Skin.ContentBottom);
 		});
 	});
 	local function ContentEdge(Anchor, Pos, Sz, Color)
@@ -9697,17 +9724,17 @@ local Outer = self:CreateInstance("Frame", {
 			AnchorPoint      = Anchor;
 			Position         = Pos;
 			Size             = Sz;
-			BackgroundColor3 = Color3.fromHex(Color);
+			BackgroundColor3 = Color;
 			BorderSizePixel  = 0;
 			ZIndex           = 10;
 		});
 	end;
-	ContentEdge(Vector2.new(0,0), UDim2.new(0,0,0,0),   UDim2.new(0,1,1,0),   "000000");
-	ContentEdge(Vector2.new(0,0), UDim2.new(0,1,0,1),   UDim2.new(0,1,1,-2),  "393939");
-	ContentEdge(Vector2.new(1,0), UDim2.new(1,0,0,0),   UDim2.new(0,1,1,0),   "000000");
-	ContentEdge(Vector2.new(1,0), UDim2.new(1,-1,0,1),  UDim2.new(0,1,1,-2),  "393939");
-	ContentEdge(Vector2.new(0,1), UDim2.new(0,0,1,0),   UDim2.new(1,0,0,1),   "000000");
-	ContentEdge(Vector2.new(0,1), UDim2.new(0,1,1,-1),  UDim2.new(1,-2,0,1),  "393939");
+	ContentEdge(Vector2.new(0,0), UDim2.new(0,0,0,0),   UDim2.new(0,1,1,0),   Skin.Outline);
+	ContentEdge(Vector2.new(0,0), UDim2.new(0,1,0,1),   UDim2.new(0,1,1,-2),  Skin.InnerOutline);
+	ContentEdge(Vector2.new(1,0), UDim2.new(1,0,0,0),   UDim2.new(0,1,1,0),   Skin.Outline);
+	ContentEdge(Vector2.new(1,0), UDim2.new(1,-1,0,1),  UDim2.new(0,1,1,-2),  Skin.InnerOutline);
+	ContentEdge(Vector2.new(0,1), UDim2.new(0,0,1,0),   UDim2.new(1,0,0,1),   Skin.Outline);
+	ContentEdge(Vector2.new(0,1), UDim2.new(0,1,1,-1),  UDim2.new(1,-2,0,1),  Skin.InnerOutline);
 	local StatusRow = self:CreateInstance("Frame", {
 		Name                   = "StatusRow";
 		Parent                 = Content;
@@ -9724,7 +9751,7 @@ local Outer = self:CreateInstance("Frame", {
 		Size                   = UDim2.new(0, 34, 1, 0);
 		BackgroundTransparency = 1;
 		Text                   = "Visor:";
-		TextColor3             = Color3.fromHex("BFC4CC");
+		TextColor3             = Skin.Secondary;
 		TextSize               = 12;
 		TextXAlignment         = Enum.TextXAlignment.Left;
 		TextYAlignment         = Enum.TextYAlignment.Center;
@@ -9891,13 +9918,13 @@ function Library:TargetUI(Opts)
 		Parent   = Outer;
 		Rotation = 90;
 		Color    = NewColorSequence({
-			NewColorSequenceKeypoint(0, Color3.fromHex("212121"));
-			NewColorSequenceKeypoint(1, Color3.fromHex("1A1A1A"));
+			NewColorSequenceKeypoint(0, Skin.Top);
+			NewColorSequenceKeypoint(1, Skin.Bottom);
 		});
 	});
 	self:CreateInstance("UIStroke", {
 		Parent          = Outer;
-		Color           = Color3.fromHex("000000");
+		Color           = Skin.Outline;
 		Thickness       = 1;
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border;
 		LineJoinMode    = Enum.LineJoinMode.Miter;
@@ -9912,7 +9939,7 @@ function Library:TargetUI(Opts)
 	});
 	self:CreateInstance("UIStroke", {
 		Parent          = InnerOutline;
-		Color           = Color3.fromHex("393939");
+		Color           = Skin.InnerOutline;
 		Thickness       = 1;
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border;
 		LineJoinMode    = Enum.LineJoinMode.Miter;
@@ -9941,8 +9968,8 @@ function Library:TargetUI(Opts)
 		Parent   = Content;
 		Rotation = 90;
 		Color    = NewColorSequence({
-			NewColorSequenceKeypoint(0, Color3.fromHex("161616"));
-			NewColorSequenceKeypoint(1, Color3.fromHex("101010"));
+			NewColorSequenceKeypoint(0, Skin.ContentTop);
+			NewColorSequenceKeypoint(1, Skin.ContentBottom);
 		});
 	});
 	local function ContentEdge(Anchor, Pos, Sz, Color)
@@ -9951,17 +9978,17 @@ function Library:TargetUI(Opts)
 			AnchorPoint      = Anchor;
 			Position         = Pos;
 			Size             = Sz;
-			BackgroundColor3 = Color3.fromHex(Color);
+			BackgroundColor3 = Color;
 			BorderSizePixel  = 0;
 			ZIndex           = 10;
 		});
 	end;
-	ContentEdge(Vector2.new(0,0), UDim2.new(0,0,0,0),   UDim2.new(0,1,1,0),   "000000");
-	ContentEdge(Vector2.new(0,0), UDim2.new(0,1,0,1),   UDim2.new(0,1,1,-2),  "393939");
-	ContentEdge(Vector2.new(1,0), UDim2.new(1,0,0,0),   UDim2.new(0,1,1,0),   "000000");
-	ContentEdge(Vector2.new(1,0), UDim2.new(1,-1,0,1),  UDim2.new(0,1,1,-2),  "393939");
-	ContentEdge(Vector2.new(0,1), UDim2.new(0,0,1,0),   UDim2.new(1,0,0,1),   "000000");
-	ContentEdge(Vector2.new(0,1), UDim2.new(0,1,1,-1),  UDim2.new(1,-2,0,1),  "393939");
+	ContentEdge(Vector2.new(0,0), UDim2.new(0,0,0,0),   UDim2.new(0,1,1,0),   Skin.Outline);
+	ContentEdge(Vector2.new(0,0), UDim2.new(0,1,0,1),   UDim2.new(0,1,1,-2),  Skin.InnerOutline);
+	ContentEdge(Vector2.new(1,0), UDim2.new(1,0,0,0),   UDim2.new(0,1,1,0),   Skin.Outline);
+	ContentEdge(Vector2.new(1,0), UDim2.new(1,-1,0,1),  UDim2.new(0,1,1,-2),  Skin.InnerOutline);
+	ContentEdge(Vector2.new(0,1), UDim2.new(0,0,1,0),   UDim2.new(1,0,0,1),   Skin.Outline);
+	ContentEdge(Vector2.new(0,1), UDim2.new(0,1,1,-1),  UDim2.new(1,-2,0,1),  Skin.InnerOutline);
 	local AvatarSize = Height - 18;
 	local AvatarBox = self:CreateInstance("Frame", {
 		Name             = "AvatarBox";
@@ -9969,21 +9996,21 @@ function Library:TargetUI(Opts)
 		AnchorPoint      = Vector2.new(0, 0.5);
 		Position         = UDim2.new(0, 5, 0.5, 0);
 		Size             = UDim2.fromOffset(AvatarSize, AvatarSize);
-		BackgroundColor3 = Color3.fromHex("000000");
+		BackgroundColor3 = Skin.Outline;
 		BorderSizePixel  = 0;
 	});
 	local AvatarGray = self:CreateInstance("Frame", {
 		Parent           = AvatarBox;
 		Position         = UDim2.new(0, 1, 0, 1);
 		Size             = UDim2.new(1, -2, 1, -2);
-		BackgroundColor3 = Color3.fromHex("393939");
+		BackgroundColor3 = Skin.InnerOutline;
 		BorderSizePixel  = 0;
 	});
 	local AvatarInside = self:CreateInstance("Frame", {
 		Parent           = AvatarGray;
 		Position         = UDim2.new(0, 1, 0, 1);
 		Size             = UDim2.new(1, -2, 1, -2);
-		BackgroundColor3 = Color3.fromHex("101010");
+		BackgroundColor3 = Skin.ContentBottom;
 		BorderSizePixel  = 0;
 		ClipsDescendants = true;
 	});
@@ -10023,7 +10050,7 @@ local NameContainer = self:CreateInstance("Frame", {
 		AutomaticSize          = Enum.AutomaticSize.X;
 		BackgroundTransparency = 1;
 		Text                   = "Player";
-		TextColor3             = Color3.fromHex("FFFFFF");
+		TextColor3             = Skin.Text;
 		TextSize               = 13;
 		TextXAlignment         = Enum.TextXAlignment.Left;
 		TextYAlignment         = Enum.TextYAlignment.Center;
@@ -10056,7 +10083,7 @@ local NameContainer = self:CreateInstance("Frame", {
 		Size                   = UDim2.new(0.35, 0, 0, 14);
 		BackgroundTransparency = 1;
 		Text                   = "Not Visible";
-		TextColor3             = Color3.fromHex("8C8F99");
+		TextColor3             = Skin.TabInactive;
 		TextSize               = 12;
 		TextXAlignment         = Enum.TextXAlignment.Right;
 		TextYAlignment         = Enum.TextYAlignment.Center;
@@ -10069,7 +10096,7 @@ local NameContainer = self:CreateInstance("Frame", {
 		Size                   = UDim2.new(1, 0, 0, 13);
 		BackgroundTransparency = 1;
 		Text                   = "KDR: ";
-		TextColor3             = Color3.fromHex("8C8F99");
+		TextColor3             = Skin.TabInactive;
 		TextSize               = 12;
 		TextXAlignment         = Enum.TextXAlignment.Left;
 		TextYAlignment         = Enum.TextYAlignment.Center;
@@ -10082,7 +10109,7 @@ local NameContainer = self:CreateInstance("Frame", {
 		Size                   = UDim2.new(1, 0, 0, 13);
 		BackgroundTransparency = 1;
 		Text                   = "Play Time: ";
-		TextColor3             = Color3.fromHex("8C8F99");
+		TextColor3             = Skin.TabInactive;
 		TextSize               = 12;
 		TextXAlignment         = Enum.TextXAlignment.Left;
 		TextYAlignment         = Enum.TextYAlignment.Center;
@@ -10095,7 +10122,7 @@ local NameContainer = self:CreateInstance("Frame", {
 		Size                   = UDim2.new(1, 0, 0, 13);
 		BackgroundTransparency = 1;
 		Text                   = "100 / 100";
-		TextColor3             = Color3.fromHex("BFC4CC");
+		TextColor3             = Skin.Secondary;
 		TextSize               = 12;
 		TextXAlignment         = Enum.TextXAlignment.Left;
 		TextYAlignment         = Enum.TextYAlignment.Center;
@@ -10107,21 +10134,21 @@ local NameContainer = self:CreateInstance("Frame", {
 		AnchorPoint      = Vector2.new(0, 1);
 		Position         = UDim2.new(0, 0, 1, 0);
 		Size             = UDim2.new(1, 0, 0, 10);
-		BackgroundColor3 = Color3.fromHex("000000");
+		BackgroundColor3 = Skin.Outline;
 		BorderSizePixel  = 0;
 	});
 	local HealthGray = self:CreateInstance("Frame", {
 		Parent           = HealthTrack;
 		Position         = UDim2.new(0, 1, 0, 1);
 		Size             = UDim2.new(1, -2, 1, -2);
-		BackgroundColor3 = Color3.fromHex("393939");
+		BackgroundColor3 = Skin.InnerOutline;
 		BorderSizePixel  = 0;
 	});
 	local HealthInside = self:CreateInstance("Frame", {
 		Parent           = HealthGray;
 		Position         = UDim2.new(0, 1, 0, 1);
 		Size             = UDim2.new(1, -2, 1, -2);
-		BackgroundColor3 = Color3.fromHex("131313");
+		BackgroundColor3 = Skin.Track;
 		BorderSizePixel  = 0;
 	});
 	local HealthFill = self:CreateInstance("Frame", {
@@ -10341,13 +10368,13 @@ function Library:InvViewer(Opts)
 		Parent   = Outer;
 		Rotation = 90;
 		Color    = NewColorSequence({
-			NewColorSequenceKeypoint(0, Color3.fromHex("212121"));
-			NewColorSequenceKeypoint(1, Color3.fromHex("1A1A1A"));
+			NewColorSequenceKeypoint(0, Skin.Top);
+			NewColorSequenceKeypoint(1, Skin.Bottom);
 		});
 	});
 	self:CreateInstance("UIStroke", {
 		Parent          = Outer;
-		Color           = Color3.fromHex("000000");
+		Color           = Skin.Outline;
 		Thickness       = 1;
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border;
 		LineJoinMode    = Enum.LineJoinMode.Miter;
@@ -10362,7 +10389,7 @@ function Library:InvViewer(Opts)
 	});
 	self:CreateInstance("UIStroke", {
 		Parent          = InnerOutline;
-		Color           = Color3.fromHex("393939");
+		Color           = Skin.InnerOutline;
 		Thickness       = 1;
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border;
 		LineJoinMode    = Enum.LineJoinMode.Miter;
@@ -10393,7 +10420,7 @@ function Library:InvViewer(Opts)
 		Size                   = UDim2.new(1, 0, 1, 0);
 		BackgroundTransparency = 1;
 		Text                   = "Player's Inventory";
-		TextColor3             = Color3.fromHex("FFFFFF");
+		TextColor3             = Skin.Text;
 		TextSize               = 13;
 		TextXAlignment         = Enum.TextXAlignment.Center;
 		TextYAlignment         = Enum.TextYAlignment.Center;
@@ -10442,8 +10469,8 @@ function Library:InvViewer(Opts)
 		Parent   = Content;
 		Rotation = 90;
 		Color    = NewColorSequence({
-			NewColorSequenceKeypoint(0, Color3.fromHex("161616"));
-			NewColorSequenceKeypoint(1, Color3.fromHex("101010"));
+			NewColorSequenceKeypoint(0, Skin.ContentTop);
+			NewColorSequenceKeypoint(1, Skin.ContentBottom);
 		});
 	});
 	self:CreateInstance("UISizeConstraint", {
@@ -10460,17 +10487,17 @@ function Library:InvViewer(Opts)
 			AnchorPoint      = Anchor;
 			Position         = Pos;
 			Size             = Sz;
-			BackgroundColor3 = Color3.fromHex(Color);
+			BackgroundColor3 = Color;
 			BorderSizePixel  = 0;
 			ZIndex           = 10;
 		});
 	end;
-	ContentEdge(Vector2.new(0,0), UDim2.new(0,0,0,0),   UDim2.new(0,1,1,0),   "000000");
-	ContentEdge(Vector2.new(0,0), UDim2.new(0,1,0,1),   UDim2.new(0,1,1,-2),  "393939");
-	ContentEdge(Vector2.new(1,0), UDim2.new(1,0,0,0),   UDim2.new(0,1,1,0),   "000000");
-	ContentEdge(Vector2.new(1,0), UDim2.new(1,-1,0,1),  UDim2.new(0,1,1,-2),  "393939");
-	ContentEdge(Vector2.new(0,1), UDim2.new(0,0,1,0),   UDim2.new(1,0,0,1),   "000000");
-	ContentEdge(Vector2.new(0,1), UDim2.new(0,1,1,-1),  UDim2.new(1,-2,0,1),  "393939");
+	ContentEdge(Vector2.new(0,0), UDim2.new(0,0,0,0),   UDim2.new(0,1,1,0),   Skin.Outline);
+	ContentEdge(Vector2.new(0,0), UDim2.new(0,1,0,1),   UDim2.new(0,1,1,-2),  Skin.InnerOutline);
+	ContentEdge(Vector2.new(1,0), UDim2.new(1,0,0,0),   UDim2.new(0,1,1,0),   Skin.Outline);
+	ContentEdge(Vector2.new(1,0), UDim2.new(1,-1,0,1),  UDim2.new(0,1,1,-2),  Skin.InnerOutline);
+	ContentEdge(Vector2.new(0,1), UDim2.new(0,0,1,0),   UDim2.new(1,0,0,1),   Skin.Outline);
+	ContentEdge(Vector2.new(0,1), UDim2.new(0,1,1,-1),  UDim2.new(1,-2,0,1),  Skin.InnerOutline);
 	local Scroller = self:CreateInstance("ScrollingFrame", {
 		Name                   = "Scroller";
 		Parent                 = Content;
@@ -10526,14 +10553,14 @@ function Library:InvViewer(Opts)
 			Name             = "Header";
 			Parent           = Sec;
 			Size             = UDim2.new(1, 0, 0, 19);
-			BackgroundColor3 = Color3.fromHex("000000");
+			BackgroundColor3 = Skin.Outline;
 			BorderSizePixel  = 0;
 		});
 		local HeaderGray = self:CreateInstance("Frame", {
 			Parent           = HeaderBox;
 			Position         = UDim2.new(0, 1, 0, 1);
 			Size             = UDim2.new(1, -2, 1, -2);
-			BackgroundColor3 = Color3.fromHex("393939");
+			BackgroundColor3 = Skin.InnerOutline;
 			BorderSizePixel  = 0;
 		});
 		local HeaderInside = self:CreateInstance("Frame", {
@@ -10548,8 +10575,8 @@ function Library:InvViewer(Opts)
 			Parent   = HeaderInside;
 			Rotation = 90;
 			Color    = NewColorSequence({
-				NewColorSequenceKeypoint(0, Color3.fromHex("232323"));
-				NewColorSequenceKeypoint(1, Color3.fromHex("161616"));
+				NewColorSequenceKeypoint(0, Skin.SelectedTop);
+				NewColorSequenceKeypoint(1, Skin.ContentTop);
 			});
 		});
 		local HeaderAccentBar = self:CreateInstance("Frame", {
@@ -10567,7 +10594,7 @@ function Library:InvViewer(Opts)
 			Size                   = UDim2.new(1, -13, 1, 0);
 			BackgroundTransparency = 1;
 			Text                   = CatName;
-			TextColor3             = Color3.fromHex("FFFFFF");
+			TextColor3             = Skin.Text;
 			TextSize               = 12;
 			TextXAlignment         = Enum.TextXAlignment.Left;
 			TextYAlignment         = Enum.TextYAlignment.Center;
@@ -10624,7 +10651,7 @@ function Library:InvViewer(Opts)
 			Size                   = UDim2.new(1, -10, 1, 0);
 			BackgroundTransparency = 1;
 			Text                   = ItemName;
-			TextColor3             = Color3.fromHex("C4C8D1");
+			TextColor3             = Skin.Secondary;
 			TextSize               = 12;
 			TextXAlignment         = Enum.TextXAlignment.Left;
 			TextYAlignment         = Enum.TextYAlignment.Center;
@@ -10647,7 +10674,7 @@ function Library:InvViewer(Opts)
 			Size                   = UDim2.new(1, -10, 1, 0);
 			BackgroundTransparency = 1;
 			Text                   = "Empty";
-			TextColor3             = Color3.fromHex("4A4D55");
+			TextColor3             = Skin.Disabled;
 			TextSize               = 12;
 			TextXAlignment         = Enum.TextXAlignment.Left;
 			TextYAlignment         = Enum.TextYAlignment.Center;
@@ -10670,7 +10697,7 @@ function Library:InvViewer(Opts)
 			Size                   = UDim2.new(1, -10, 1, 0);
 			BackgroundTransparency = 1;
 			Text                   = "Hidden other " .. Pct .. "% items";
-			TextColor3             = Color3.fromHex("6B6F78");
+			TextColor3             = Skin.Hint;
 			TextSize               = 11;
 			TextXAlignment         = Enum.TextXAlignment.Left;
 			TextYAlignment         = Enum.TextYAlignment.Center;
@@ -10948,7 +10975,7 @@ do
 	local function AttachScale(Gui)
 		-- 主菜单窗口自己用 AnimScale 做「设计尺寸 -> 视口自适应」缩放，
 		-- 不再叠加第二层 UIScale（两个 UIScale 在同一节点上行为不确定）
-		if Gui.Name == "MobileMenuButton" or Gui.Name == "XoneScriptKTallWindow" then return end;
+		if Gui.Name == "MobileMenuButton" or Gui.Name == "NolsakenWindow" then return end;
 		local Conn;
 		Conn = Gui.ChildAdded:Connect(function(Child)
 			if not Child:IsA("GuiObject") then return end;
@@ -11051,7 +11078,7 @@ do
 				Parent           = BtnGui;
 				Position         = UDim2.new(0.008, 0, PosY, 0);
 				Size             = UDim2.new(0, 77, 0, 30);
-				BackgroundColor3 = Color3.fromHex("1C1C1C");
+				BackgroundColor3 = Skin.Raised;
 				BorderColor3     = Color3.new(0, 0, 0);
 				ZIndex           = 200;
 			});
@@ -11059,7 +11086,7 @@ do
 				Name             = "Inner";
 				Parent           = Outer;
 				Size             = UDim2.new(1, 0, 1, 0);
-				BackgroundColor3 = Color3.fromHex("1C1C1C");
+				BackgroundColor3 = Skin.Raised;
 				BorderColor3     = Library.Accent;
 				BorderMode       = Enum.BorderMode.Inset;
 				ZIndex           = 201;
@@ -11078,8 +11105,8 @@ do
 				Parent   = Face;
 				Rotation = -90;
 				Color    = NewColorSequence({
-					NewColorSequenceKeypoint(0, Color3.fromHex("0E0E0E"));
-					NewColorSequenceKeypoint(1, Color3.fromHex("1C1C1C"));
+					NewColorSequenceKeypoint(0, Skin.ContentBottom);
+					NewColorSequenceKeypoint(1, Skin.Raised);
 				});
 			});
 			local Btn = OrigCreateInstance(Library, "TextButton", {
@@ -11089,7 +11116,7 @@ do
 				Size                   = UDim2.new(1, -4, 1, 0);
 				BackgroundTransparency = 1;
 				Text                   = Text;
-				TextColor3             = Color3.fromHex("FFFFFF");
+				TextColor3             = Skin.Text;
 				TextSize               = 14;
 				TextStrokeTransparency = 0;
 				TextXAlignment         = Enum.TextXAlignment.Left;
@@ -11413,7 +11440,7 @@ do
 				Parent = self.Body;
 				Size = UDim2.new(1, 0, 0, 14);
 				BackgroundTransparency = 1; BorderSizePixel = 0;
-				Text = tostring(Text); TextColor3 = Color3.fromHex("FFFFFF"); TextSize = 12;
+				Text = tostring(Text); TextColor3 = Skin.Text; TextSize = 12;
 				TextXAlignment = Enum.TextXAlignment.Left; TextYAlignment = Enum.TextYAlignment.Center;
 			});
 			if Wrap then Lbl.TextWrapped = true; Lbl.AutomaticSize = Enum.AutomaticSize.Y end
@@ -11431,7 +11458,7 @@ do
 			Library:CreateInstance("Frame", {
 				Parent = Holder; AnchorPoint = Vector2.new(0, 0.5);
 				Position = UDim2.new(0, 0, 0.5, 0); Size = UDim2.new(1, 0, 0, 1);
-				BackgroundColor3 = Color3.fromHex("393939"); BorderSizePixel = 0;
+				BackgroundColor3 = Skin.InnerOutline; BorderSizePixel = 0;
 			});
 		end;
 		Sec.AddSlider = function(self, Idx, Opts)
@@ -11594,10 +11621,10 @@ do
 				BackgroundTransparency = 1; Visible = Info.Visible ~= false;
 			});
 			local Box = Library:CreateInstance("Frame", {
-				Parent = Holder; Size = UDim2.fromScale(1, 1); BackgroundColor3 = Color3.fromHex("151515");
+				Parent = Holder; Size = UDim2.fromScale(1, 1); BackgroundColor3 = Skin.FooterTop;
 				BorderSizePixel = 0; ClipsDescendants = true;
 			});
-			Library:CreateInstance("UIStroke", { Parent = Box; Color = Color3.fromHex("252527"); Thickness = 1; });
+			Library:CreateInstance("UIStroke", { Parent = Box; Color = Skin.Hover; Thickness = 1; });
 			Library:CreateInstance("UIPadding", {
 				Parent = Box; PaddingBottom = UDim.new(0, 4); PaddingLeft = UDim.new(0, 4);
 				PaddingRight = UDim.new(0, 4); PaddingTop = UDim.new(0, 4);
@@ -11779,11 +11806,11 @@ do
 				BackgroundTransparency = 1; Visible = Info.Visible ~= false;
 			});
 			local Box = Library:CreateInstance("Frame", {
-				Parent = Holder; Size = UDim2.fromScale(1, 1); BackgroundColor3 = Color3.fromHex("151515");
+				Parent = Holder; Size = UDim2.fromScale(1, 1); BackgroundColor3 = Skin.FooterTop;
 				BackgroundTransparency = math.clamp(tonumber(Info.BackgroundTransparency) or 0, 0, 1);
 				BorderSizePixel = 0; ClipsDescendants = true;
 			});
-			local Stroke = Library:CreateInstance("UIStroke", { Parent = Box; Color = Color3.fromHex("252527"); Thickness = 1; });
+			local Stroke = Library:CreateInstance("UIStroke", { Parent = Box; Color = Skin.Hover; Thickness = 1; });
 			Library:CreateInstance("UIPadding", {
 				Parent = Box; PaddingBottom = UDim.new(0, 4); PaddingLeft = UDim.new(0, 4);
 				PaddingRight = UDim.new(0, 4); PaddingTop = UDim.new(0, 4);
@@ -11946,7 +11973,7 @@ do
 			local Path = self._LogoUrlCache[Source];
 			if not Path then
 				self._LogoUrlN = (self._LogoUrlN or 0) + 1;
-				Path = "XoneScriptK/customlogo" .. tostring(self._LogoUrlN) .. ".png";
+				Path = self.Directory .. "/customlogo" .. tostring(self._LogoUrlN) .. ".png";
 				self._LogoUrlCache[Source] = Path;
 			end;
 			if not (isfile and isfile(Path)) then
@@ -11984,7 +12011,7 @@ function Library:CreateLoading(Opts)
 	Opts = typeof(Opts) == "table" and Opts or {};
 	self._ActiveLoadingCount = (self._ActiveLoadingCount or 0) + 1;
 	if self._SyncMobileMenuButton then self:_SyncMobileMenuButton() end;
-	local TitleText  = tostring(Opts.Title or Opts.Name or "Loading");
+	local TitleText  = tostring(Opts.Title or Opts.Name or Library.Name);
 	local TotalSteps = math.max(1, math.floor(tonumber(Opts.TotalSteps) or 1));
 	local Cam = Workspace.CurrentCamera;
 	local Vp  = (Cam and Cam.ViewportSize) or Vector2.new(800, 600);
@@ -12026,5 +12053,5 @@ function Library:CreateLoading(Opts)
 	table.insert(Library._ActiveLoaders, Loading);
 	return Loading;
 end;
-Library:Log("Initialized XoneScriptK UI Lib")
+Library:Log("Initialized Nolsaken UI Lib")
 return Library
