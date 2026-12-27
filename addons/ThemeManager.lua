@@ -1,10 +1,21 @@
--- XoneScriptK ThemeManager
+-- Nolsaken ThemeManager
 
 local HttpService = game:GetService("HttpService")
 
+-- Existing installations keep their configurations and themes in place.
+local function NolsakenRoot()
+    if type(isfolder) == "function" then
+        local ok, legacy = pcall(function()
+            return not isfolder("Nolsaken") and (isfolder("XoneScriptK/Configs") or isfolder("XoneScriptK/Themes"))
+        end)
+        if ok and legacy then return "XoneScriptK" end
+    end
+    return "Nolsaken"
+end
+local StorageRoot = NolsakenRoot()
 local ThemeManager = {
     Library = nil,
-    Folder = "XoneScriptK",
+    Folder = StorageRoot,
     AppliedToTab = false,
     DefaultThemeName = nil,
     ContrastLabel = nil,
@@ -12,7 +23,8 @@ local ThemeManager = {
     _Mounted = setmetatable({}, { __mode = "k" }),
     _UnloadBound = false,
     BuiltInThemes = {
-        Default = { 1, { Accent = "808080" } },
+        Nolsaken = { 0, { Accent = "AC80F8" } },
+        Default = { 1, { Accent = "AC80F8" } },
         BBOT = { 2, { Accent = "7E48A3" } },
         Fatality = { 3, { Accent = "C50754" } },
         Jester = { 4, { Accent = "DB4467" } },
@@ -110,7 +122,7 @@ local function Notify(Text, Time)
 end
 
 local function ToHex(Color)
-    return typeof(Color) == "Color3" and Color:ToHex() or "808080"
+    return typeof(Color) == "Color3" and Color:ToHex() or "AC80F8"
 end
 
 local function ParseColor(Value)
@@ -135,7 +147,7 @@ local function Contrast(A, B)
 end
 
 function ThemeManager:SetLibrary(Library)
-    assert(typeof(Library) == "table" and Library.SetAccent, "A XoneScriptK library instance is required")
+    assert(typeof(Library) == "table" and Library.SetAccent, "A Nolsaken library instance is required")
     if self.Library ~= Library then
         self._Mounted = setmetatable({}, { __mode = "k" })
         self._UnloadBound = false
@@ -320,7 +332,7 @@ end
 function ThemeManager:GetContrastReport()
     assert(self.Library, "Call ThemeManager:SetLibrary(Library) first")
     local Palette = self.Library.Palette and self.Library.Palette.Default or {}
-    local Background = Palette.ContentTop or Palette.Top or Color3.fromHex("151515")
+    local Background = Palette.ContentTop or Palette.Top or Color3.fromHex("1C142C")
     local Ratio = Contrast(self.Library.Accent, Background)
     return {
         Ratio = Ratio,
@@ -335,7 +347,7 @@ function ThemeManager:UpdateContrastWarning()
     local Report = self:GetContrastReport()
     if Report.Passes then
         Label:SetText(string.format("Contrast check: good (%.1f:1)", Report.Ratio))
-        Label:SetColor(Color3.fromHex("BFC4CC"))
+        Label:SetColor(Color3.fromHex("D4C6E9"))
     else
         Label:SetText(string.format(
             "Low accent contrast: %.1f:1. Aim for at least %.1f:1.",
@@ -382,7 +394,7 @@ end
 
 function ThemeManager:CreateThemeManager(Groupbox)
     assert(self.Library, "Call ThemeManager:SetLibrary(Library) first")
-    assert(typeof(Groupbox) == "table" and Groupbox.AddColorPicker, "A XoneScriptK groupbox is required")
+    assert(typeof(Groupbox) == "table" and Groupbox.AddColorPicker, "A Nolsaken groupbox is required")
     if self._Mounted[Groupbox] then return Groupbox end
     self._Mounted[Groupbox] = true
 
@@ -495,7 +507,7 @@ function ThemeManager:CreateThemeManager(Groupbox)
 end
 
 function ThemeManager:CreateGroupBox(Tab, IconName)
-    assert(typeof(Tab) == "table" and Tab.AddGroupbox, "A XoneScriptK tab is required")
+    assert(typeof(Tab) == "table" and Tab.AddGroupbox, "A Nolsaken tab is required")
     return Tab:AddGroupbox({ Side = "Right", Name = "Themes", IconName = IconName or "paintbrush" })
 end
 
@@ -512,6 +524,6 @@ function ThemeManager:ApplyToGroupbox(Groupbox)
     return self:CreateThemeManager(Groupbox)
 end
 
-if getgenv then getgenv().XoneScriptKThemeManager = ThemeManager end
+if getgenv then getgenv().NolsakenThemeManager = ThemeManager end
 ThemeManager:BuildFolderTree()
 return ThemeManager
