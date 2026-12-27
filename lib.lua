@@ -5492,6 +5492,8 @@ function Library:Window(Opts)
 	-- 再由 UIScale 把整个窗口缩放进视口的 95%，而不是把窗口拉伸到屏幕边缘。
 	local MobileDesignW, MobileDesignH = 562, 366;
 	if IsMobilePlatform then
+		MinWidth = math.clamp(MinWidth, 1, MobileDesignW)
+		MinHeight = math.clamp(MinHeight, 1, MobileDesignH)
 		Width  = math.clamp(tonumber(Opts.Width)  or MobileDesignW, MinWidth, MobileDesignW);
 		Height = math.clamp(tonumber(Opts.Height) or MobileDesignH, MinHeight, MobileDesignH);
 	end;
@@ -5543,6 +5545,9 @@ function Library:Window(Opts)
 		local Vp  = (Cam and Cam.ViewportSize) or Vector2.new(800, 600);
 		local W = math.max(tonumber(Outer.Size.X.Offset) or 0, 1);
 		local H = math.max(tonumber(Outer.Size.Y.Offset) or 0, 1);
+		if typeof(Opts.MobileFit) == "Vector2" then
+			W, H = math.max(W, Opts.MobileFit.X), math.max(H, Opts.MobileFit.Y)
+		end
 		return math.clamp(math.min(Vp.X * 0.95 / W, Vp.Y * 0.95 / H), 0.25, 1.6);
 	end;
 	local FitScale = ComputeFitScale() * (tonumber(Library._UIScaleValue) or 1);
@@ -5648,27 +5653,31 @@ end;
 	Window._Tabs = {};
 	Window._SearchMatches = {};
 	local function RefitScale()
-		FitScale = ComputeFitScale() * (tonumber(Library._UIScaleValue) or 1);
-		if Window.Visible and not Window._ActiveFade then
-			AnimScale.Scale = FitScale;
-		end;
-	end;
-	Window._RefitScale = RefitScale;
+		if not Gui.Parent then return end
+		FitScale = ComputeFitScale() * (tonumber(Library._UIScaleValue) or 1)
+		if not Window._ActiveFade then AnimScale.Scale = FitScale end
+	end
+	Window._RefitScale = RefitScale
+	local cameraConnection, workspaceConnection
+	local function disconnectFit()
+		if cameraConnection then cameraConnection:Disconnect() end
+		if workspaceConnection then workspaceConnection:Disconnect() end
+		local index = table.find(Library._UIScaleHooks, RefitScale)
+		if index then table.remove(Library._UIScaleHooks, index) end
+	end
+	Library._UIScaleHooks = Library._UIScaleHooks or {}
+	table.insert(Library._UIScaleHooks, RefitScale)
 	if IsMobilePlatform then
-		local FitCamera = nil;
 		local function BindFitCamera()
-			local Cam = workspace.CurrentCamera;
-			if Cam == FitCamera then return end;
-			FitCamera = Cam;
-			if Cam then Library:Connection(Cam:GetPropertyChangedSignal("ViewportSize"), RefitScale) end;
-		end;
-		BindFitCamera();
-		Library:Connection(workspace:GetPropertyChangedSignal("CurrentCamera"), BindFitCamera);
-		Library._UIScaleHooks = Library._UIScaleHooks or {};
-		table.insert(Library._UIScaleHooks, function()
-			if Window.Gui and Window.Gui.Parent then pcall(RefitScale) end;
-		end);
-	end;
+			if cameraConnection then cameraConnection:Disconnect() end
+			local cam = Workspace.CurrentCamera
+			cameraConnection = cam and cam:GetPropertyChangedSignal("ViewportSize"):Connect(RefitScale)
+			RefitScale()
+		end
+		BindFitCamera()
+		workspaceConnection = Workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(BindFitCamera)
+	end
+	Library:OnUnload(disconnectFit)
 	local SearchRoot = Library:CreateInstance("Frame", {
 		Name                   = "SearchRoot";
 		Parent                 = Content;
@@ -6034,12 +6043,42 @@ end;
 	-- === 页面系统（对齐 FlixLibrary 的 Window:AddPage -> Page:AddTab）=======
 	--   local Page = Window:AddPage("Home", "home");
 	--   local Tab  = Page:AddTab("Main");
-	--   Tab:AddSection("Aimbot", "Left") / Tab:AddLeftGroupbox("Aimbot") ...
+	--   Tab:AddSection("Demo", "Left") / Tab:AddLeftGroupbox("Demo") ...
 	-- 旧写法 Window:AddTab("Main") 保持可用（自动挂在当前页面 / 无页面时按旧行为全显）。
 	Window._Pages = {};
 	Window._ActivePage = nil;
 	Window._PageBarW = 34;
+	-- 48px Lucide sprites, coordinates from SiriusSoftwareLtd/Rayfield/icons.lua.
+	local PageIcons = {
+		["crosshair"] = { 16898613044, 453, 869 },
+		["users"] = { 16898613869, 967, 98 },
+		["eye"] = { 16898613353, 771, 563 },
+		["settings"] = { 16898613777, 771, 257 },
+		["layers"] = { 16898613509, 98, 967 },
+		["home"] = { 16898613509, 820, 147 },
+		["sword"] = { 16898613777, 710, 967 },
+		["box"] = { 16898612819, 771, 196 },
+		["image"] = { 16898613509, 306, 918 },
+		["folder"] = { 16898613353, 404, 967 },
+		["sliders"] = { 16898613777, 404, 771 },
+		["play"] = { 16898613699, 918, 257 },
+		["wrench"] = { 16898613869, 820, 906 },
+		["files"] = { 16898613353, 771, 710 },
+		["monitor"] = { 16898613613, 404, 820 },
+		["target"] = { 16898613869, 514, 771 },
+		["palette"] = { 16898613613, 453, 918 },
+		["layout-grid"] = { 16898613509, 918, 404 },
+	}
+	PageIcons.house = PageIcons.home
+	local function Initial(value)
+		local text = tostring(value or "")
+		if text == "" then return "?" end
+		local stop = utf8.offset(text, 2) or (#text + 1)
+		return string.upper(string.sub(text, 1, stop - 1))
+	end
 	local function ResolvePageIcon(Icon)
+		local sprite = type(Icon) == "string" and PageIcons[string.lower(Icon)]
+		if sprite then return "rbxassetid://" .. tostring(sprite[1]), nil, sprite end
 		if typeof(Icon) == "number" then return "rbxassetid://" .. tostring(Icon), nil end;
 		if typeof(Icon) == "string" and Icon ~= "" then
 			if string.match(Icon, "^%d+$") then return "rbxassetid://" .. Icon, nil end;
@@ -6047,13 +6086,19 @@ end;
 				or string.match(Icon, "^rbxthumb://") or string.match(Icon, "^https?://") then
 				return Icon, nil;
 			end;
-			return nil, string.upper(string.sub(Icon, 1, 1));
+			return nil, Initial(Icon);
 		end;
 		return nil, nil;
 	end;
 	local function EnsurePageBar()
 		if Window.PageBar then return Window.PageBar end;
-		local Bar = Library:CreateInstance("Frame", {
+		local Bar = Library:CreateInstance("ScrollingFrame", {
+			CanvasSize             = UDim2.fromOffset(0,0);
+			AutomaticCanvasSize    = Enum.AutomaticSize.Y;
+			ScrollingDirection     = Enum.ScrollingDirection.Y;
+			ScrollBarThickness     = 0;
+			ClipsDescendants       = true;
+			Active                 = true;
 			Name                   = "PageBar";
 			Parent                 = Window.Content;
 			Position               = UDim2.new(0, 0, 0, 0);
@@ -6089,6 +6134,7 @@ end;
 		end;
 	end;
 	Window._RefreshPageButtons = RefreshPageButtons;
+	Library:OnAccent(function() if Gui.Parent then RefreshPageButtons() end end)
 	local PageApi = {};
 	PageApi.__index = PageApi;
 	function PageApi:AddTab(NameOrOpts)
@@ -6096,12 +6142,7 @@ end;
 		local Copy = {};
 		for K, V in pairs(TabOpts) do Copy[K] = V end;
 		Copy.Page = self;
-		local TabRef = Window:Tab(Copy);
-		if TabRef then
-			if not (TabRef.PageRef == self) then TabRef.PageRef = self end;
-			table.insert(self.Tabs, TabRef);
-		end;
-		return TabRef;
+		return Window:Tab(Copy);
 	end;
 	PageApi.Tab = PageApi.AddTab;
 	function PageApi:Select()
@@ -6126,7 +6167,7 @@ end;
 			Tabs    = {};
 			LastTab = nil;
 		}, PageApi);
-		PageRef.IconAsset, PageRef.Glyph = ResolvePageIcon(Icon);
+		PageRef.IconAsset, PageRef.Glyph, PageRef.Sprite = ResolvePageIcon(Icon);
 		table.insert(Window._Pages, PageRef);
 		if #Window._Pages == 1 and not Window._ActivePage then
 			Window._ActivePage = PageRef;
@@ -6134,7 +6175,7 @@ end;
 			for _, T in ipairs(Window._Tabs) do
 				if T.PageRef == nil then
 					T.PageRef = PageRef;
-					table.insert(PageRef.Tabs, T);
+					table.insert(PageRef.Tabs, T); if T.Active then PageRef.LastTab = T end;
 				end;
 			end;
 		end;
@@ -6188,6 +6229,8 @@ end;
 				BackgroundTransparency = 1;
 				BorderSizePixel        = 0;
 				Image                  = PageRef.IconAsset;
+                ImageRectSize          = PageRef.Sprite and Vector2.new(48,48) or Vector2.new(0,0);
+                ImageRectOffset        = PageRef.Sprite and Vector2.new(PageRef.Sprite[2],PageRef.Sprite[3]) or Vector2.new(0,0);
 				ImageColor3            = Color3.fromHex("8C8F99");
 				ScaleType              = Enum.ScaleType.Fit;
 				ZIndex                 = 7;
@@ -6198,7 +6241,7 @@ end;
 				Size                   = UDim2.new(1, 0, 1, 0);
 				BackgroundTransparency = 1;
 				BorderSizePixel        = 0;
-				Text                   = PageRef.Glyph or string.upper(string.sub(PageRef.Name, 1, 1));
+				Text                   = PageRef.Glyph or Initial(PageRef.Name);
 				TextColor3             = Color3.fromHex("8C8F99");
 				TextSize               = 12;
 				TextXAlignment         = Enum.TextXAlignment.Center;
@@ -6228,7 +6271,7 @@ end;
 		return nil;
 	end;
 	function Window:SetPage(PageRef)
-		if typeof(PageRef) == "string" then PageRef = Window:GetPage(PageRef) end;
+		PageRef = Window:GetPage(PageRef);
 		if PageRef == nil or PageRef == Window._ActivePage then return Window._ActivePage end;
 		Window._ActivePage = PageRef;
 		for _, T in Window._Tabs do
@@ -6466,7 +6509,8 @@ end;
 			IsLeft      = false;
 			IsRight     = false;
 		};
-		TabRef.PageRef = TabOpts.Page or self._ActivePage;
+		TabRef.PageRef = self:GetPage(TabOpts.Page) or self._ActivePage;
+		if TabRef.PageRef then table.insert(TabRef.PageRef.Tabs, TabRef) end
 		local PageInfo = TweenInfo.new(0.22, Enum.EasingStyle.Quint, Enum.EasingDirection.Out);
 		local BgInfo   = TweenInfo.new(0.2,  Enum.EasingStyle.Quint, Enum.EasingDirection.Out);
 		local InactiveA, InactiveB = Color3.fromHex("1F1F1F"), Color3.fromHex("181818");
@@ -6481,7 +6525,8 @@ end;
 		end;
 		Gradient.Enabled = true;
 		ApplyGrad();
-		Library:Connection(RunService.Heartbeat, function(Dt)
+		if not Library._TabGradientConnection then
+		Library._TabGradientConnection = Library:Connection(RunService.Heartbeat, function(Dt)
     local i = 1
     local list = Library._GradLerps
     while i <= #list do
@@ -6504,6 +6549,7 @@ end;
         i += 1
     end
 end)
+		end
 local GradEntry = {
     Bg     = Bg,
     T      = 0,
@@ -6533,7 +6579,7 @@ RegisterGradLerp(GradEntry)
 					Position = UDim2.new(0, Lo, 0, 1);
 					Size     = UDim2.new(1, -Lo - Ro, 1, -1);
 				}):Play();
-				GradTarget          = 1;
+				GradTarget          = 1; GradEntry.Target = 1;
 				Bg.BackgroundColor3 = Color3.fromHex("FFFFFF");
 				Library:Tween(Lbl, BgInfo, { TextColor3 = Color3.fromHex("FFFFFF") }):Play();
 				TopGradient.Position = UDim2.new(0, 0, 0, 0);
@@ -6550,7 +6596,7 @@ RegisterGradLerp(GradEntry)
 					Position = UDim2.new(0, 0, 0, 0);
 					Size     = UDim2.new(1, 0, 1, 0);
 				}):Play();
-				GradTarget          = 0;
+				GradTarget          = 0; GradEntry.Target = 0;
 				Bg.BackgroundColor3 = Color3.fromHex("FFFFFF");
 				Library:Tween(Lbl, BgInfo, { TextColor3 = Color3.fromHex("8C8F99") }):Play();
 			end;
@@ -6571,9 +6617,10 @@ RegisterGradLerp(GradEntry)
 			TabRef:SetActive(true);
 		end);
 		table.insert(self._Tabs, TabRef);
-		local N = #self._Tabs;
+		local Family = TabRef.PageRef and TabRef.PageRef.Tabs or self._Tabs
+		local N = #Family;
 		Library:_ApplyTabLayout(self);
-		for I, T in self._Tabs do
+		for I, T in Family do
 			T.IsLeft  = (I == 1);
 			T.IsRight = (I == N);
 			T:SetActive(T.Active);
@@ -6584,15 +6631,17 @@ RegisterGradLerp(GradEntry)
 		end;
 		if PageCount == 1 and (TabRef.PageRef == nil or TabRef.PageRef == self._ActivePage) then
 			TabRef:SetActive(true);
+			if TabRef.PageRef then TabRef.PageRef.LastTab = TabRef end;
 		end;
 		local SepInfo = TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out);
 		local function FadePiece(P, T)
 			Library:Tween(P, SepInfo, { BackgroundTransparency = T }):Play();
 		end;
 		local function RefreshSeparators()
-			for I, T in self._Tabs do
-				local Prev = self._Tabs[I - 1];
-				local Next = self._Tabs[I + 1];
+			local Family = TabRef.PageRef and TabRef.PageRef.Tabs or self._Tabs
+			for I, T in Family do
+				local Prev = Family[I - 1];
+				local Next = Family[I + 1];
 				if T.Active then
 					FadePiece(T.Separator,   1);
 					FadePiece(T.TopBlack,    1);
@@ -6728,6 +6777,7 @@ RegisterGradLerp(GradEntry)
 		self:SetVisible(not self.Visible);
 	end;
 	function Window:Destroy()
+		disconnectFit()
 		if Library._Windows then
 			for K, W in ipairs(Library._Windows) do
 				if W == self then table.remove(Library._Windows, K) break end;
@@ -8079,7 +8129,7 @@ ApplySettingsContents = function(self)
 		SecMenu:Dropdown({
 			Name    = "Tab Style"; Flag = "TabStyle";
 			Options = { "Sidebar", "Native" };
-			Default = "Sidebar";
+			Default = Library.TabStyle or "Sidebar";
 			Callback = function(V) Library:SetTabStyle(V) end;
 		});
 		SecMenu:Dropdown({
@@ -11288,12 +11338,12 @@ do
 		Sec.AddButton = function(self, A, B)
 			local Text, Fn, Confirm;
 			if typeof(A) == "table" then
-				Text = A.Text or A.Name or "Button"; Fn = A.Func or A.Callback; Confirm = A.Confirm;
+				Text = A.Text or A.Name or "Button"; Fn = A.Func or A.Callback; Confirm = A.Confirm or A.DoubleClick;
 			else
 				Text = tostring(A); Fn = B;
 			end;
 			local Obj = self:Button({
-				Text = Text; Confirm = Confirm;
+				Text = Text; Confirm = Confirm; Tooltip = typeof(A) == "table" and A.Tooltip or nil;
 				Callback = function() if Fn then Fn() end end;
 			});
 			local BProxy = { _Obj = Obj };
@@ -11306,7 +11356,7 @@ do
 			end;
 			return BProxy;
 		end;
-		Sec.AddLabel = function(self, Text)
+		Sec.AddLabel = function(self, Text, Wrap)
 			local Lbl = Library:CreateInstance("TextLabel", {
 				Parent = self.Body;
 				Size = UDim2.new(1, 0, 0, 14);
@@ -11314,6 +11364,7 @@ do
 				Text = tostring(Text); TextColor3 = Color3.fromHex("FFFFFF"); TextSize = 12;
 				TextXAlignment = Enum.TextXAlignment.Left; TextYAlignment = Enum.TextYAlignment.Center;
 			});
+			if Wrap then Lbl.TextWrapped = true; Lbl.AutomaticSize = Enum.AutomaticSize.Y end
 			if ProggyCleanFont then Lbl.FontFace = ProggyCleanFont end;
 			local LProxy = { _Label = Lbl };
 			function LProxy:SetText(T) Lbl.Text = tostring(T) end;
@@ -11776,20 +11827,21 @@ do
 		Tab.Section = function(self, SecOpts)
 			return EnhanceSection(RawSection(self, SecOpts));
 		end;
-		Tab.AddLeftGroupbox = function(self, Name)
-			return EnhanceSection(RawSection(self, { Name = tostring(Name), Side = "Left" }));
-		end;
-		Tab.AddRightGroupbox = function(self, Name)
-			return EnhanceSection(RawSection(self, { Name = tostring(Name), Side = "Right" }));
-		end;
-		Tab.AddGroupbox = function(self, Name)
-			return EnhanceSection(RawSection(self, { Name = tostring(Name) }));
-		end;
-		-- FlixLibrary 写法：Tab:AddSection("Aimbot", "Left")
-		Tab.AddSection = function(self, Name, Side)
-			if Side ~= "Left" and Side ~= "Right" then Side = nil end;
-			return EnhanceSection(RawSection(self, { Name = tostring(Name), Side = Side }));
-		end;
+		-- Preserve addon options, including the requested column, without mutating the caller.
+		local function Group(self, spec, side)
+			local opts = {}
+			if typeof(spec) == "table" then
+				for k,v in pairs(spec) do opts[k] = v end
+			else
+				opts.Name = tostring(spec or "section")
+			end
+			if side then opts.Side = side end
+			return EnhanceSection(RawSection(self, opts))
+		end
+		Tab.AddLeftGroupbox = function(self, spec) return Group(self, spec, "Left") end
+		Tab.AddRightGroupbox = function(self, spec) return Group(self, spec, "Right") end
+		Tab.AddGroupbox = function(self, spec) return Group(self, spec) end
+		Tab.AddSection = Group
 		return Tab;
 	end;
 	local RawWindow = Library.Window;
@@ -11823,7 +11875,7 @@ do
 			Width = Width; Height = Height;
 			MinWidth = Opts.MinWidth; MinHeight = Opts.MinHeight;
 			Logo = Opts.Logo; Icon = Opts.Icon;
-			DisableSearch = Opts.DisableSearch; SearchPlaceholder = Opts.SearchPlaceholder;
+			DisableSearch = Opts.DisableSearch; SearchPlaceholder = Opts.SearchPlaceholder; MobileFit = Opts.MobileFit;
 		});
 	end;
 end;
