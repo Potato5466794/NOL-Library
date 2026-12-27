@@ -3135,6 +3135,7 @@ function SecRef:Slider(Opts)
 	local Min      = tonumber(Opts.Min) or 0;
 	local Max      = tonumber(Opts.Max) or 100;
 	local Step     = tonumber(Opts.Step) or 1;
+	if Step <= 0 then Step = 1 end;
 	local Suffix   = tostring(Opts.Suffix or "");
 	local Decimals = tonumber(Opts.Decimals) or 0;
 	local Callback = typeof(Opts.Callback) == "function" and Opts.Callback or function() end;
@@ -3143,10 +3144,11 @@ function SecRef:Slider(Opts)
 	local IncreaseNumber = tonumber(Opts.IncreaseNumber) or Step;
 	Library.Flags[Flag] = Value;
 	Library:Log("Added Slider Opts: "..Name,IncreaseNumber)
+	local FieldHeight = IsMobilePlatform and 20 or 16;
 	local Container = Library:CreateInstance("Frame", {
 Name                   = "Slider_" .. Name;
 Parent                 = self.Body;
-Size                   = UDim2.new(1, 0, 0, 26);
+Size                   = UDim2.new(1, 0, 0, FieldHeight + 12);
 BackgroundTransparency = 1;
 BorderSizePixel        = 0;
 	});
@@ -3154,7 +3156,8 @@ BorderSizePixel        = 0;
 Name                   = "Label";
 Parent                 = Container;
 Position               = UDim2.new(0, 0, 0, 0);
-Size                   = UDim2.new(1, -60, 0, 14);
+Size                   = UDim2.new(1, -76, 0, FieldHeight);
+TextTruncate           = Enum.TextTruncate.AtEnd;
 BackgroundTransparency = 1;
 BorderSizePixel        = 0;
 Text                   = Name;
@@ -3163,12 +3166,18 @@ TextSize               = 12;
 TextXAlignment         = Enum.TextXAlignment.Left;
 TextYAlignment         = Enum.TextYAlignment.Center;
 	});
-	local ValLbl = Library:CreateInstance("TextLabel", {
+	local ValLbl = Library:CreateInstance("TextBox", {
 Name                   = "Value";
 Parent                 = Container;
 AnchorPoint            = Vector2.new(1, 0);
 Position               = UDim2.new(1, -26, 0, 0);
-Size                   = UDim2.new(0, 24, 0, 14);
+Size                   = UDim2.fromOffset(44, FieldHeight);
+ClearTextOnFocus       = false;
+MultiLine              = false;
+TextEditable           = true;
+Active                 = true;
+ClipsDescendants       = true;
+BackgroundColor3       = Color3.fromHex("22252D");
 BackgroundTransparency = 1;
 BorderSizePixel        = 0;
 TextColor3             = Color3.fromHex("8C8F99");
@@ -3186,7 +3195,7 @@ Name                   = "ButtonContainer";
 Parent                 = Container;
 AnchorPoint            = Vector2.new(1, 0);
 Position               = UDim2.new(1, 0, 0, 0);
-Size                   = UDim2.new(0, 24, 0, 14);
+Size                   = UDim2.fromOffset(24, FieldHeight);
 BackgroundTransparency = 1;
 BorderSizePixel        = 0;
 	});
@@ -3274,17 +3283,29 @@ BackgroundColor3 = Color3.fromHex("3972EC");
 BorderSizePixel  = 0;
 	});
 	Library:RegisterAccent(Fill);
-	local function FormatVal(V)
-if Decimals > 0 then
-	return string.format("%." .. Decimals .. "f", V) .. Suffix;
-end;
-return tostring(math.round(V)) .. Suffix;
+	local Editing = false;
+	local InitialText = "";
+	local Dragging = false;
+	local function NumberText(V)
+		if Decimals > 0 then return string.format("%." .. Decimals .. "f", V) end;
+		return tostring(math.round(V));
 	end;
-	local VisualT = (Value - Min) / (Max - Min);
+	local function FieldWidth(Text, InEdit)
+		local Width = math.clamp((utf8.len(Text) or #Text) * 7 + 8, InEdit and 64 or (IsMobilePlatform and 46 or 36), 104);
+		ValLbl.Size = UDim2.fromOffset(Width, FieldHeight);
+		Lbl.Size = UDim2.new(1, -Width - 30, 0, FieldHeight);
+	end;
+	local function Ratio()
+		return Max > Min and (Value - Min) / (Max - Min) or 0;
+	end;
+	local VisualT = Ratio();
 	local TargetT = VisualT;
 	local function Render()
-TargetT = (Value - Min) / (Max - Min);
-ValLbl.Text = FormatVal(Value);
+		TargetT = Ratio();
+		if Editing then return end;
+		local Display = NumberText(Value) .. Suffix;
+		ValLbl.Text = Display;
+		FieldWidth(Display, false);
 	end;
 	Render();
 	Fill.Size = UDim2.new(VisualT, -2, 1, -2);
@@ -3294,15 +3315,71 @@ local Alpha = 1 - math.exp(-Dt * 14);
 VisualT   = VisualT + (TargetT - VisualT) * Alpha;
 Fill.Size = UDim2.new(VisualT, -2, 1, -2);
 	end);
-	local function SetVal(V, Fire)
-V = math.clamp(math.floor((V - Min) / Step + 0.5) * Step + Min, Min, Max);
-if V == Value then return end;
-Value = V;
-Library.Flags[Flag] = Value;
-Render();
-if Fire ~= false then Callback(Value) end;
+	local function EndEdit()
+		Editing = false;
+		ValLbl.BackgroundTransparency = 1;
+		ValLbl.TextColor3 = Color3.fromHex("8C8F99");
 	end;
-	local Dragging = false;
+	local function SetVal(V, Fire)
+		-- A drag or a configuration update supersedes an unfinished edit.
+		if Editing then
+			EndEdit();
+			if ValLbl:IsFocused() then ValLbl:ReleaseFocus(false) end;
+		end;
+		V = math.clamp(math.floor((V - Min) / Step + 0.5) * Step + Min, Min, Max);
+		if V == Value then Render(); return end;
+		Value = V;
+		Library.Flags[Flag] = Value;
+		Render();
+		if Fire ~= false then Callback(Value) end;
+	end;
+	local function ParseNumber(Text)
+		Text = Text:match("^%s*(.-)%s*$");
+		if Suffix ~= "" and Text:sub(-#Suffix) == Suffix then
+			Text = Text:sub(1, -#Suffix - 1):gsub("%s+$", "");
+		end;
+		Text = Text:gsub(",", "."):gsub("−", "-");
+		if not Text:match("^[+-]?%d*%.?%d*$") then return nil end;
+		local N = tonumber(Text);
+		if N and N == N and math.abs(N) < math.huge then return math.clamp(N, Min, Max) end;
+		return nil;
+	end;
+	Library:Connection(ValLbl.Focused, function()
+		if Editing then return end;
+		Dragging = false;
+		Editing = true;
+		InitialText = NumberText(Value);
+		ValLbl.Text = InitialText;
+		FieldWidth(InitialText, true);
+		ValLbl.BackgroundTransparency = 0;
+		ValLbl.TextColor3 = Color3.fromHex("FFFFFF");
+		task.defer(function()
+			if Editing and ValLbl.Parent and ValLbl:IsFocused() and ValLbl.Text == InitialText then
+				ValLbl.CursorPosition = #InitialText + 1;
+				ValLbl.SelectionStart = 1;
+			end;
+		end);
+	end);
+	Library:Connection(ValLbl.FocusLost, function(_, Input)
+		if not Editing then return end;
+		local Text = ValLbl.Text;
+		EndEdit();
+		local Cancelled = Input and Input.KeyCode == Enum.KeyCode.Escape;
+		if not Cancelled and not Library.Unloaded and Text ~= InitialText then
+			local N = ParseNumber(Text);
+			if N then SetVal(N); return end;
+		end;
+		Render();
+	end);
+	Library:Connection(ValLbl.InputBegan, function(Input)
+		if Editing and Input.KeyCode == Enum.KeyCode.Escape then
+			ValLbl.Text = InitialText;
+			ValLbl:ReleaseFocus(false);
+		end;
+	end);
+	Library:Connection(ValLbl.ReturnPressedFromOnScreenKeyboard, function()
+		if Editing and ValLbl:IsFocused() then ValLbl:ReleaseFocus(true) end;
+	end);
 	local function UpdateFromInput(Px)
 local AbsX, AbsW = TrackInside.AbsolutePosition.X, TrackInside.AbsoluteSize.X;
 if AbsW <= 0 then return end;
@@ -3336,7 +3413,7 @@ SetVal(Value + IncreaseNumber);
 	if Opts.Dependency and typeof(Opts.Dependency.OnChange) == "function" then
 Opts.Dependency:OnChange(function(S) Container.Visible = S end);
 	end;
-	local Obj = { Container = Container, Track = Track, Fill = Fill };
+	local Obj = { Container = Container, Track = Track, Fill = Fill, ValueBox = ValLbl };
 	function Obj:Get() return Value end;
 	function Obj:Set(V) SetVal(tonumber(V) or Value) end;
 	Library.Options[Flag] = {
