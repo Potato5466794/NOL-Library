@@ -73,7 +73,7 @@ local Library = {
 	CurrentlyOpen = nil;
 	AnimationSpeed = 1;
 	LogFile = StorageRoot .. "/Logs/Session.log";
-	DefaultLogo = "rbxassetid://136469174415866";
+	DefaultLogo = "rbxassetid://79732464885756";
     Version = "0.2c debug";
 };
 Library._GradLerps = {}
@@ -242,6 +242,17 @@ function ResolveLoaderImage(Source)
     local D
     if Id then
         D = FetchAsset(Id, 2)
+        if not ValidImage(D) and Id == "79732464885756" then
+            local Meta = HttpGet("https://thumbnails.roblox.com/v1/assets?assetIds=" .. Id .. "&size=420x420&format=Png&isCircular=false")
+            if Meta then
+                local Ok, Result = pcall(function() return HttpService:JSONDecode(Meta) end)
+                local Row = Ok and type(Result) == "table" and type(Result.data) == "table" and Result.data[1]
+                if type(Row) == "table" and Row.state == "Completed" and tonumber(Row.targetId) == tonumber(Id)
+                    and type(Row.imageUrl) == "string" and Row.imageUrl:match("^https://[%w%-]+%.rbxcdn%.com/") then
+                    D = HttpGet(Row.imageUrl)
+                end
+            end
+        end
     elseif string.match(Source, "^https?://") then
         D = HttpGet(Source)
     elseif isfile and isfile(Source) then
