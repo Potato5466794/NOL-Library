@@ -1,11 +1,22 @@
--- XoneScriptK SaveManager
+-- Nolsaken SaveManager
 
 
 local HttpService = game:GetService("HttpService")
 
+-- Existing installations keep their configurations and themes in place.
+local function NolsakenRoot()
+    if type(isfolder) == "function" then
+        local ok, legacy = pcall(function()
+            return not isfolder("Nolsaken") and (isfolder("XoneScriptK/Configs") or isfolder("XoneScriptK/Themes"))
+        end)
+        if ok and legacy then return "XoneScriptK" end
+    end
+    return "Nolsaken"
+end
+local StorageRoot = NolsakenRoot()
 local SaveManager = {
     Library = nil,
-    Folder = "XoneScriptK",
+    Folder = StorageRoot,
     SubFolder = "",
     Ignore = {},
     UseLoadingOrder = false,
@@ -179,7 +190,7 @@ local function RestoreKeybindMenu(Data)
 end
 
 function SaveManager:SetLibrary(Library)
-    assert(typeof(Library) == "table", "A XoneScriptK library instance is required")
+    assert(typeof(Library) == "table", "A Nolsaken library instance is required")
     if self.Library ~= Library then
         self._Mounted = setmetatable({}, { __mode = "k" })
         self._UnloadBound = false
@@ -188,6 +199,7 @@ function SaveManager:SetLibrary(Library)
     Library.Addons = Library.Addons or {}
     Library.Addons.SaveManager = self
     Library.ConfigSkipFlags = Library.ConfigSkipFlags or {}
+    Library.ConfigSkipFlags.__Nolsaken = true
     Library.ConfigSkipFlags.__XoneScriptK = true
     for _, Index in ipairs({ "ConfigName", "SaveManager_ConfigList", "SaveManager_ConfigName", "SaveManager_JSON" }) do
         Library.ConfigSkipFlags[Index] = true
@@ -295,12 +307,12 @@ function SaveManager:SaveJSON(ConfigName)
     assert(self.Library, "Call SaveManager:SetLibrary(Library) first")
     local Ok, Values = pcall(self.Library.SerializeConfig, self.Library)
     if not Ok or typeof(Values) ~= "table" then
-        return "", false, "Failed to serialize XoneScriptK options"
+        return "", false, "Failed to serialize Nolsaken options"
     end
 
     Values = CopyTable(Values)
     for Index in pairs(self.Ignore) do Values[Index] = nil end
-    Values.__XoneScriptK = {
+    Values.__Nolsaken = {
         version = 1,
         name = ConfigName or "",
         timestamp = os.date("%Y-%m-%d %H:%M:%S"),
@@ -345,8 +357,9 @@ function SaveManager:LoadJSON(Content)
     if not Ok or typeof(Decoded) ~= "table" then return false, "Failed to decode config data" end
 
     local Values = typeof(Decoded.values) == "table" and Decoded.values or Decoded
-    local Metadata = Decoded.__XoneScriptK
+    local Metadata = Decoded.__Nolsaken or Decoded.__XoneScriptK
     Values = CopyTable(Values)
+    Values.__Nolsaken = nil
     Values.__XoneScriptK = nil
     for Index in pairs(self.Ignore) do Values[Index] = nil end
 
@@ -448,7 +461,7 @@ end
 
 function SaveManager:ApplyToGroupbox(Groupbox)
     assert(self.Library, "Call SaveManager:SetLibrary(Library) first")
-    assert(typeof(Groupbox) == "table" and Groupbox.List and Groupbox.Textbox, "A XoneScriptK groupbox is required")
+    assert(typeof(Groupbox) == "table" and Groupbox.List and Groupbox.Textbox, "A Nolsaken groupbox is required")
     if self._Mounted[Groupbox] then return Groupbox end
     self._Mounted[Groupbox] = true
 
@@ -534,7 +547,7 @@ end
 
 function SaveManager:BuildConfigSection(Tab, IconName)
     assert(self.Library, "Call SaveManager:SetLibrary(Library) first")
-    assert(typeof(Tab) == "table" and Tab.AddGroupbox, "A XoneScriptK tab is required")
+    assert(typeof(Tab) == "table" and Tab.AddGroupbox, "A Nolsaken tab is required")
     if self._Mounted[Tab] then return self._Mounted[Tab] end
     local Groupbox = Tab:AddGroupbox({
         Side = "Left", Name = "Configuration", IconName = IconName or "folder-cog",
@@ -548,6 +561,6 @@ function SaveManager:ApplyToTab(Tab, IconName)
     return self:BuildConfigSection(Tab, IconName)
 end
 
-if getgenv then getgenv().XoneScriptKSaveManager = SaveManager end
+if getgenv then getgenv().NolsakenSaveManager = SaveManager end
 SaveManager:BuildFolderTree()
 return SaveManager
