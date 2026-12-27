@@ -5665,31 +5665,6 @@ function Library:Window(Opts)
 		TextYAlignment         = Enum.TextYAlignment.Center;
 	});
 	if ProggyCleanFont then Title.FontFace = ProggyCleanFont end;
-local TitleLogo = self:CreateInstance("ImageLabel", {
-	Name = "TitleLogo";
-	Parent = Outer;
-	AnchorPoint = Vector2.new(0, 0.5);
-	Position = UDim2.new(0, 5, 0, 20);
-	Size = UDim2.fromOffset(26,26);
-	BackgroundTransparency = 1;
-});
-local LogoOpt = Opts.Logo;
-if LogoOpt == nil then LogoOpt = Opts.Icon end;
-if LogoOpt == nil then LogoOpt = Library._CustomLogo end;
-if LogoOpt == false then
-	TitleLogo.Visible = false;
-	Title.Position = UDim2.new(0, 6, 0, 9);
-else
-	local LogoAsset = Library._ResolveLogo and Library:_ResolveLogo(LogoOpt) or nil;
-	if LogoAsset then
-		TitleLogo.Image = LogoAsset;
-		table.insert(Library._LogoInstances or {}, TitleLogo);
-		Title.Position = UDim2.new(0, 5 + TitleLogo.AbsoluteSize.X + 4, 0, 9);
-	else
-		TitleLogo.Visible = false;
-		Title.Position = UDim2.new(0, 6, 0, 9);
-	end;
-end;
 	local Content = self:CreateInstance("Frame", {
 		Name             = "Content";
 		Parent           = Outer;
